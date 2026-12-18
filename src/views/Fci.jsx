@@ -13,7 +13,7 @@ function Top({ mon }) {
   const [cat, setCat] = useState(''), t = top(mon, cat);
   return <section className="hoja"><h2>TOP 5 EN {MON[mon].toUpperCase()}</h2>
     <div className="barra" style={{ padding: '10px 12px 0' }}><label>Categoría<select value={cat} onChange={e => setCat(e.target.value)} aria-label={'Categoría del top 5 en ' + MON[mon]}><option value="">Todas</option>{CATS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label></div>
-    {t.l.length ? <table className="lista"><thead><tr><th>#</th><th>Fondo</th><th>{t.usa == 'r30' ? '30 días' : 'TNA (último día)'}</th><th>Patrimonio</th></tr></thead>
+    {F.h30 == null ? <p className="nota" style={{ padding: '0 12px 10px' }}>Calculando el rendimiento de los últimos 30 días…</p> : t.l.length ? <table className="lista"><thead><tr><th>#</th><th>Fondo</th><th>{t.usa == 'r30' ? '30 días' : 'TNA (último día)'}</th><th>Patrimonio</th></tr></thead>
       <tbody>{t.l.map((x, i) => <tr key={x.n}><td>{i + 1}</td><th style={{ whiteSpace: 'normal' }}><a href={ficha(x.n)} target="_blank" rel="noopener noreferrer">{x.n}</a><small style={{ display: 'block', color: 'var(--t2)' }}>{x.catn}{x.hor ? ' · horizonte ' + x.hor : ''}</small></th><td><b>{pc(x[t.usa])}</b>{t.usa == 'r30' && <small style={{ display: 'block', color: 'var(--t2)' }}>TNA {pc(x.tna30)}</small>}</td><td>{mill(x.pat)}</td></tr>)}</tbody></table>
       : <p className="nota" style={{ padding: '0 12px' }}>{mon == 'DL' ? 'No hay fondos dólar linked con datos recientes en esta categoría.' : 'Sin fondos con datos suficientes.'}</p>}</section>;
 }
