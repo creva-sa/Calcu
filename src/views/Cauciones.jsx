@@ -24,7 +24,7 @@ function TTasa() {
 }
 export default function Cauciones() {
   useCalcu();
-  return <><Cab t="Calculadora de Cauciones Bursátiles (Tomadora y Colocadora)" d="Modificá únicamente las celdas con fondo marfil. Arancel y Derechos calculados sobre Monto Bruto (Capital + Interés) igual que el bróker." />
+  return <><Cab t="Calculadora de Cauciones Bursátiles" />
     <div className="tres">{['t', 'c'].map(s => {
       const r = CAL(s), v = cauc(s), iv = v.iva * 100;
       const fila = x => <tr key={x[0]} className={x[4]}><th>{x[1]}{/^iva_com/.test(x[0]) && ` (${N(iv, Number.isInteger(+iv.toFixed(6)) ? 0 : 2)}%)`}</th><td>{FMT[x[2]](v[x[0]])}</td></tr>;
@@ -35,11 +35,12 @@ export default function Cauciones() {
         <tr className="sub"><th colSpan="2">3. Resumen de Costo / Rendimiento (TNA)</th></tr>{r.slice(8).map(fila)}</tbody></table></section>;
     })}
       <aside className="pila"><Comp /><TPlazo /><div className="acc"><Reset /><BtnCopia /></div><p className="nota">Nota: Corregido para calcular el Arancel y los Derechos de Mercado sobre el Monto Bruto (Capital + Interés), coincidiendo con la liquidación del bróker.</p></aside></div>
-    <div className="dos"><Paneles /></div></>;
+    <div className="dos"><Paneles /></div>
+    <Comparativa sub /></>;
 }
-export function Comparativa() {
+export function Comparativa({ sub }) {
   useCalcu(); const v = { t: cauc('t'), c: cauc('c') };
-  return <><Cab t="Comparativa de tasas" d="Comparte los datos con la calculadora de cauciones: lo que cambies acá también cambia allá." />
+  return <><Cab sub={sub} id="comparativa" t="Comparativa de tasas" d="Comparte los datos con la calculadora de cauciones: lo que cambies acá también cambia allá." />
     <div className="dos"><div className="pila"><div className="scroll"><table className="comp"><caption>Parámetros de Entrada</caption><thead><tr><th></th><th>Tomadora</th><th>Colocadora</th></tr></thead>
       <tbody>{CENT.map(x => <tr key={x[0]}><th>{x[1]}</th>{['t', 'c'].map(s => <td className="in" key={s}><Num id={`c_${s}_${x[0]}`} fmt={x[2]} value={v[s][x[0]]} onValue={pone(s, x[0])} aria-label={`${x[1]}, ${s == 't' ? 'tomadora' : 'colocadora'}`} /></td>)}</tr>)}</tbody></table></div>
       <Comp /><div className="acc"><Reset /><BtnCopia /></div><Paneles /></div>

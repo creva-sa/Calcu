@@ -4,7 +4,7 @@ import { selloTxt } from '../lib/mercado.js';
 import { copiaTablas } from '../lib/util.js';
 import { form } from '../lib/formulas.js';
 
-export const Cab = ({ t, d }) => <div className="tit"><h1>{t}</h1><p>{d}</p></div>;
+export const Cab = ({ t, d, id, sub }) => <div className={'tit' + (sub ? ' tsub' : '')} id={id}>{sub ? <h2>{t}</h2> : <h1>{t}</h1>}{d && <p>{d}</p>}</div>;
 export const Sello = () => { useCalcu(); return <p className="sello">{selloTxt()}</p>; };
 export const BtnCopia = ({ txt = 'Copiar tabla' }) => <button className="b2" onClick={e => copiaTablas(e.currentTarget)}>{txt}</button>;
 export const Seg = ({ label, ops, val, set }) => <div className="seg" role="group" aria-label={label}>{ops.map(([k, n]) => <button key={k} aria-pressed={val == k} onClick={() => set(k)}>{n}</button>)}</div>;

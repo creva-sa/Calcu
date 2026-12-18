@@ -40,6 +40,8 @@ export function clasAuto(t0,tipo,desc,mon){const t=String(t0).toUpperCase().repl
  if(/cripto/.test(tf))return R('Criptomonedas','Criptomonedas',/btc|bitcoin/.test(dd+nrm(t))?'Bitcoin':/eth/.test(dd+nrm(t))?'Ethereum':'Otras criptomonedas');
  if(/titulo|bono|publico|letra/.test(tf))return R(/letra|lecap/.test(tf)?'Renta fija en pesos':'Bonos soberanos en dólares',SINC,String(tipo||'Sin dato'));
  const tc={cedear:'CEDEAR',accion:'Acciones argentinas'};const c=Object.keys(tc).find(k=>tf.includes(k));
+ /* Ticker que no está en las listas internas: se busca en los paneles de mercado (acciones y CEDEAR) que se actualizan solos */
+ const g=(D.q[t]||D.q[t.replace(/[DC]$/,'')])?.g;if(!c&&g=='ced')return R('CEDEAR',SINC,'CEDEAR sin sector asignado');if(!c&&g=='acc')return R('Acciones argentinas',SINC,'Acción sin sector asignado');if(!c&&g=='ons')return R('Obligaciones negociables',SINC,'ON sin emisor asignado');
  return R(c?tc[c]:SINC,SINC,String(tipo||'Sin dato').trim()||'Sin dato')}
 export const clasif=p=>{const a=clasAuto(p.t,p.tipo,p.desc,p.mon),o=S.clas?.[p.t]||{};return{...a,...o,man:!!(o.sector||o.sub||o.clase)}};
 /* Grupo y subgrupo según la vista elegida */

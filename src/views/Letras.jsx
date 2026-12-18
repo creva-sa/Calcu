@@ -55,18 +55,19 @@ export default function Letras() {
     <p className="nota">{est.length ? `Valor final estimado a partir de las fuentes, a confirmar: ${est.join(', ')}.` : ''}</p>
     <div className="acc"><button className="b2" onClick={() => cambia(() => { S.let = {}; S.letg = {}; S.letm = {}; delete S.letmt; delete S.pf; delete S.tc; })}>Volver a los valores automáticos</button><BtnCopia /><a className="b2" href="#fuentes">Agregar una letra</a></div>
     <Curva titulo="Curva de tasa fija: LECAP y BONCAP" desc="Tasa efectiva mensual de cada letra según los días que faltan para el vencimiento, sin comisión." spec={curvaLetras()} />
-    <Formulas hoja="let" filas={FL} vars={VARS_LET} /></>;
+    <Formulas hoja="let" filas={FL} vars={VARS_LET} />
+    <Conversion sub /></>;
 }
 
 /* --- Conversión 30/360 y herramientas de tasas --- */
 const CONV = [['emision', 'Fecha Emisión', 'f', 1], ['vto', 'Fecha Vencimiento', 'f', 1, 'ver'], ['conv360', 'Plazo original (días)', 'n'], ['neg', 'Fecha de negociación/licitación', 'f'], ['liq', 'Plazo de negociación/liquidación', 'x'], ['fecha_calculo', 'Fecha Cálculo', 'f'], ['tem_emision', 'TEM de emisión (implícita)', 'pc3', 0, 'ama'], ['tecnico', 'Valor técnico a la fecha de cálculo', 'p'], ['pizarra', 'P(x) de pizarra', 'p'], ['paridad', 'Paridad', 'pc'], ['tem_mercado', 'TEM de mercado (30/360)', 'pc3', 0, 'ver']];
-export function Conversion() {
+export function Conversion({ sub }) {
   useCalcu(); const L = letras().map(([t, l]) => [t, letra(t, l)]);
   const c = S.cv ?? {}, i = c.tasa ?? .3, d = c.dias ?? 30, tp = c.tipo || 'TNA', a = c.a || hoy(), b = c.b || masMeses(hoy(), 6), cv = (k, x) => cambia(() => fija(S.cv ??= {}, k, x));
   const tea = tp == 'TEA' ? i : tp == 'TEM' ? (1 + i) ** (365 / 30) - 1 : (1 + i * d / 365) ** (365 / d) - 1, per = (1 + tea) ** (d / 365) - 1;
   const na = nd(a), nb = nd(b); let dh = 0; for (let n = na + 1; n <= Math.min(nb, na + 2e4); n++) if (esHabil(n)) dh++;
-  return <><Cab t="Conversión 30/360" d="Plazo original con meses de 30 días y la tasa efectiva mensual con la que capitaliza cada letra." />
-    <div className="barra"><Venc /></div>
+  return <><Cab sub={sub} id="conversion" t="Conversión 30/360" d="Plazo original con meses de 30 días y la tasa efectiva mensual con la que capitaliza cada letra." />
+    {!sub && <div className="barra"><Venc /></div>}
     <div className="scroll"><table className="let"><thead><tr><th>LETRAS</th>{L.map(x => <th key={x[0]}>{x[0]}</th>)}</tr></thead><tbody>
       {CONV.map(r => <tr key={r[0]} className={r[4]}><th>{r[1]}</th>{L.map(([t, v]) => r[3] ? <td key={t} className="in"><input type="date" aria-label={r[1] + ' ' + t} value={isFinite(v[r[0]]) ? ds(v[r[0]]) : ''} onChange={e => setLet(t, r[0], e.target.value)} /></td> : <td key={t}>{r[2] == 'x' ? (+v.liq ? '24 h' : 'CI') : FMT[r[2]](v[r[0]])}</td>)}</tr>)}
     </tbody></table></div>

@@ -1,0 +1,35 @@
+/* Dólar: cotizaciones, MEP/CCL implícitos por bono y calculadora de dólar MEP (copia de libro11.xlsx) */
+import { S, D } from './store.js';
+
+export const CASAS_D = [['oficial', 'Oficial (BNA)'], ['blue', 'Blue'], ['bolsa', 'MEP'], ['contadoconliqui', 'Contado con liquidación'], ['mayorista', 'Mayorista (A3500)'], ['cripto', 'Cripto'], ['tarjeta', 'Tarjeta']];
+export const cotiz = k => { const x = D.dolx?.[k]; return x ? x : D.dol?.[k] ? { n: k, v: D.dol[k] } : null; };
+
+const q = t => D.q[t] || {};
+const pos = x => x > 0 ? x : NaN;
+export const BONOS_MEP = ['AL30', 'GD30', 'AL29', 'GD29', 'AL35', 'GD35', 'AE38', 'GD38', 'AL41', 'GD41', 'AN29', 'AO27', 'AO28', 'AO29'];
+/* Comprar dólares: compro el bono en pesos (punta vendedora) y lo vendo en dólares (punta compradora). Vender dólares: al revés. */
+export function implicitos() {
+  return BONOS_MEP.map(t => {
+    const a = q(t), d = q(t + 'D'), c = q(t + 'C');
+    const mep = pos(a.c) / pos(d.c), ccl = pos(a.c) / pos(c.c);
+    return { t, ars: pos(a.c), usd: pos(d.c), mep, mepC: pos(a.a) / pos(d.b), mepV: pos(a.b) / pos(d.a), ccl, canje: ccl / mep - 1, vol: d.v };
+  }).filter(x => isFinite(x.mep) || isFinite(x.ccl));
+}
+
+/* Valores por defecto de la calculadora, tomados del mercado */
+export function mepDef() {
+  const b = S.mep?.bono || 'AL30', a = q(b), d = q(b + 'D');
+  return { bono: b, bna: cotiz('oficial')?.v ?? 1645, recargo: .3, px: pos(a.a) || pos(a.c) || 87240, pxu: pos(d.b) || pos(d.c) || 52.82, cant: 10000, ar: .001, dm: .0001000001, min: 30, bonif: false, fv: .9902, modo: 'cant', pesos: 1e6, usd: 1000 };
+}
+/* Mismas fórmulas y celdas que la planilla */
+export function mep() {
+  const o = { ...mepDef(), ...(S.mep || {}) };
+  const p8 = o.px / 100, p17 = o.pxu / 100;
+  let cant = o.cant;
+  if (o.modo == 'pesos') cant = Math.floor(o.pesos / (p8 * (1 + o.ar + o.dm)));
+  if (o.modo == 'usd') cant = Math.ceil(o.usd / p17);
+  const D9 = cant * p8, D10 = D9 * o.ar, D11 = D9 * o.dm, D12 = D9 + D10 + D11;
+  const D18 = cant * p17, D19 = o.bonif ? 0 : Math.max(o.min, D18 * o.ar * o.bna), D20 = D18 * o.dm * o.bna, D21 = D18 * o.ar * o.bna, D23 = D19 + D20 + D21;
+  const D25 = D12 + D23, D26 = D18, D28 = D25 / D26, G19 = o.px / o.pxu, G23 = G19 * o.fv;
+  return { ...o, cant, p8, p17, D9, D10, D11, D12, D18, D19, D20, D21, D23, D25, D26, D28, G19, G23, tarjeta: o.bna * (1 + o.recargo), costo: D28 / G19 - 1 };
+}

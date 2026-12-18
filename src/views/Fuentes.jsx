@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCalcu, S, D, EST, R, PUB, cambia } from '../lib/store.js';
-import { FUENTES } from '../lib/mercado.js';
+import { FUENTES, catalogo } from '../lib/mercado.js';
+import { letras } from '../lib/letras.js';
 import { N, fch, num, hoy } from '../lib/util.js';
 import { Cab, Sello } from '../components/Comunes.jsx';
 
@@ -22,6 +23,17 @@ export default function Fuentes() {
   };
   const l = Object.entries(D.q).filter(([t, x]) => (!grupo || x.g == grupo) && t.includes(busca.toUpperCase())).sort((a, b) => a[0] < b[0] ? -1 : 1), dd = x => x < 1e3 ? 3 : 2;
   const inp = (k, p = {}) => <input id={'n_' + k} value={f[k] || ''} onChange={e => c(k, e.target.value)} autoComplete="off" {...p} />;
+  /* Novedades: instrumentos que operan en el mercado y todavía no tienen condiciones de emisión cargadas */
+  const nov = (() => {
+    const L = new Set(letras().map(x => x[0])), O = catalogo('on'), B = catalogo('bono'), r = [];
+    for (const [t, x] of Object.entries(D.q)) {
+      if (!(x.v > 0)) continue;
+      if (/^[ST]\d\d[A-Z]\d$/.test(t) && !L.has(t)) r.push([t, 'Letra', x]);
+      else if (x.g == 'ons' && /D$/.test(t) && t.length == 5 && !O[t.slice(0, -1)]) r.push([t.slice(0, -1), 'ON', x]);
+      else if (x.g == 'bonos' && /^(AL|GD|AE|AN|AO|BP)[A-Z0-9]{2,3}D$/.test(t) && !B[t.slice(0, -1)]) r.push([t.slice(0, -1), 'Bono', x]);
+    }
+    return r.sort((a, b) => b[2].v - a[2].v);
+  })();
   return <><Cab t="Fuentes" d="Cotizaciones de mercado que usan los cálculos." /><Sello />
     <div className="dos pre"><div className="pila"><div className="scroll"><table className="fue"><caption>Fuentes de datos</caption><thead><tr><th>Fuente</th><th>Qué aporta</th><th>Estado</th></tr></thead>
       <tbody>{FUENTES.map(([id, n, , q]) => { const e = EST[id]; return <tr key={id}><th>{n}</th><td>{q}</td><td className={PUB ? 'si' : e ? e.ok ? 'si' : 'no' : undefined}>{PUB ? (id == 'rend' || id == 'argd' ? 'No se usa en esta versión' : 'Incluida en la página') : e ? e.ok ? e.n + ' registros, ' + new Date(e.t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : 'Sin respuesta: ' + e.e : R.andando ? 'Consultando…' : 'Sin consultar'}</td></tr>; })}</tbody></table></div>
@@ -37,8 +49,10 @@ export default function Fuentes() {
           {solo('let') && <label>Valor final c/100 VN{inp('vf', { inputMode: 'decimal' })}</label>}
           <button className="b1">Agregar</button><em id="n_x" role="status">{msg}</em></form>
         {Object.entries(S.propios).map(([k, p]) => <p className="prop" key={k}><b>{k}</b> {p.n || p.tipo || ''} · vence {fch(p.vto)} <button className="b2" onClick={() => cambia(() => delete S.propios[k])}>Quitar</button></p>)}</section></div>
+      <section className="caja"><h3>Novedades del mercado</h3><p className="nota">Con cada actualización de precios la página revisa los paneles de letras, bonos, ON, acciones y CEDEAR. Las letras, bonos y ON nuevas se suman solas cuando rendimientos.co o ArgentinaDatos publican sus condiciones; las acciones y CEDEAR nuevos se reconocen solos en el análisis de cartera. Estos instrumentos ya operan pero todavía no tienen condiciones de emisión: se pueden cargar con el formulario de la izquierda.</p>
+        {nov.length ? <div className="scroll"><table className="lista"><thead><tr><th>Ticker</th><th>Tipo</th><th>Último</th><th>Volumen</th></tr></thead><tbody>{nov.slice(0, 40).map(([t, k, x]) => <tr key={t}><th>{t}</th><td style={{ textAlign: 'left' }}>{k}</td><td>{N(x.c, 2)}</td><td>{N(x.v, 0)}</td></tr>)}</tbody></table></div> : <p className="nota">No hay instrumentos operados sin condiciones cargadas.</p>}</section>
       <section className="caja"><h3>Cotizaciones</h3><div className="barra"><label>Buscar ticker<input id="p_b" value={busca} onChange={e => setBusca(e.target.value.trim())} autoComplete="off" /></label>
-        <label>Panel<select id="p_g" value={grupo} onChange={e => setGrupo(e.target.value)}><option value="">Todos</option><option value="letras">Letras</option><option value="bonos">Bonos</option><option value="ons">ON</option></select></label></div>
+        <label>Panel<select id="p_g" value={grupo} onChange={e => setGrupo(e.target.value)}><option value="">Todos</option><option value="letras">Letras</option><option value="bonos">Bonos</option><option value="ons">ON</option><option value="acc">Acciones</option><option value="ced">CEDEAR</option></select></label></div>
         <div className="scroll alto"><table className="lista"><thead><tr><th>Ticker</th><th>Último</th><th>Compra</th><th>Venta</th><th>Variación</th><th>Volumen</th></tr></thead>
           <tbody>{l.slice(0, 300).map(([t, x]) => <tr key={t}><th>{t}</th><td>{N(x.c, dd(x.c))}</td><td>{x.b ? N(x.b, dd(x.b)) : '–'}</td><td>{x.a ? N(x.a, dd(x.a)) : '–'}</td><td className={x.p < 0 ? 'no' : 'si'}>{x.p != null ? N(x.p) + '%' : '–'}</td><td>{x.v != null ? N(x.v, 0) : '–'}</td></tr>)}</tbody></table></div>
         <p className="nota">{l.length ? l.length > 300 ? `Se muestran 300 de ${l.length}. Escribí parte del ticker para acotar.` : `${l.length} cotizaciones.` : 'No hay tickers que coincidan.'}</p></section></div></>;

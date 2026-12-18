@@ -3,14 +3,18 @@ import { useCalcu, S, R, PUB, cambia, reinicia } from './lib/store.js';
 import { actualiza } from './lib/mercado.js';
 import { MENU, NAV } from './menu.js';
 import Inicio from './views/Inicio.jsx';
-import Cauciones, { Comparativa } from './views/Cauciones.jsx';
-import Letras, { Conversion } from './views/Letras.jsx';
+import Cauciones from './views/Cauciones.jsx';
+import Letras from './views/Letras.jsx';
+import Dolar from './views/Dolar.jsx';
+import Fci from './views/Fci.jsx';
 import Instrumento from './views/Instrumento.jsx';
 import Cartera from './views/Cartera.jsx';
 import Fuentes from './views/Fuentes.jsx';
 
-const VISTAS = { inicio: Inicio, cauciones: Cauciones, comparativa: Comparativa, letras: Letras, conversion: Conversion, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes };
-const ruta = () => { const r = location.hash.slice(1); return r == 'precios' ? 'fuentes' : Object.hasOwn(VISTAS, r) ? r : 'inicio'; };
+const VISTAS = { inicio: Inicio, cauciones: Cauciones, letras: Letras, dolar: Dolar, fci: Fci, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes };
+/* Secciones que ahora viven dentro de otra: el enlace viejo abre la sección y baja hasta ese apartado */
+const ALIAS = { precios: 'fuentes', comparativa: 'cauciones', conversion: 'letras' };
+const ruta = () => { const r = location.hash.slice(1), v = ALIAS[r] || r; return Object.hasOwn(VISTAS, v) ? v : 'inicio'; };
 /* Ícono de tuerca */
 const pts = []; for (let i = 0; i < 8; i++) for (const [da, rr] of [[-.2, 7], [-.13, 10], [.13, 10], [.2, 7]]) { const t = i * Math.PI / 4 + da; pts.push((12 + rr * Math.sin(t)).toFixed(2) + ' ' + (12 - rr * Math.cos(t)).toFixed(2)); }
 const TUERCA = 'M' + pts.join('L') + 'ZM12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z';
@@ -26,7 +30,8 @@ function Config({ dlg }) {
 }
 export default function App() {
   useCalcu(); const [r, setR] = useState(ruta()), dlg = useRef();
-  useEffect(() => { const f = () => { setR(ruta()); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); }, [r]);
+  useEffect(() => { const f = () => { setR(ruta()); const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); else scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.dataset.tema = S.tema; });
   useEffect(() => { document.title = r == 'inicio' ? 'Calcu' : 'Calcu · ' + MENU.flatMap(x => x[1]).find(x => x[0] == r)[1]; }, [r]);
   useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, 3e5); return () => clearInterval(i); }, []);

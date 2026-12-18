@@ -8,6 +8,8 @@ export const FUENTES = [
   ['letras', 'data912 · letras', 'https://data912.com/live/arg_notes', 'Precios de LECAP y demás letras'],
   ['bonos', 'data912 · bonos', 'https://data912.com/live/arg_bonds', 'Precios de bonos y BONCAP'],
   ['ons', 'data912 · ON', 'https://data912.com/live/arg_corp', 'Precios de obligaciones negociables'],
+  ['acc', 'data912 · acciones', 'https://data912.com/live/arg_stocks', 'Precios de acciones argentinas (panel completo)'],
+  ['ced', 'data912 · CEDEAR', 'https://data912.com/live/arg_cedears', 'Precios de todos los CEDEAR'],
   ['dolar', 'DolarApi', 'https://dolarapi.com/v1/dolares', 'Oficial, MEP, CCL y mayorista'],
   ['argd', 'ArgentinaDatos · letras', 'https://api.argentinadatos.com/v1/finanzas/letras', 'Letras vigentes y precio de respaldo'],
   ['fer', 'ArgentinaDatos · feriados', 'https://api.argentinadatos.com/v1/feriados/', 'Feriados para la liquidación a 24 h'],
@@ -23,7 +25,7 @@ export async function actualiza() {
       if (id == 'fer') { const a = new Date().getFullYear(), l = (await Promise.all([a, a + 1].map(x => trae(u + x)))).flat(); FER.clear(); FOTO.fer.forEach(x => FER.add(x)); l.forEach(x => FER.add(x.fecha)); graba('calcu.fer', [...FER]); n = l.length; }
       else {
         const j = await trae(u);
-        if (id == 'dolar') { for (const x of j) if (x.venta > 0) D.dol[x.casa] = x.venta; n = j.length; }
+        if (id == 'dolar') { D.dolx = {}; for (const x of j) { if (x.venta > 0) D.dol[x.casa] = x.venta; D.dolx[x.casa] = { n: x.nombre, c: x.compra, v: x.venta, f: x.fechaActualizacion }; } n = j.length; }
         else if (id == 'argd') { D.argd = j.letras || []; n = D.argd.length; }
         else if (id == 'rend') { D.rend = { soberanos: j.soberanos || {}, ons: j.ons || {}, letras: j.lecaps?.letras || [] }; n = Object.keys(D.rend.soberanos).length + Object.keys(D.rend.ons).length; }
         else { if (!Array.isArray(j) || !j.length) throw Error('no trajo datos'); for (const x of j) D.q[x.symbol] = { c: +x.c, b: +x.px_bid, a: +x.px_ask, v: +x.v, p: +x.pct_change, g: id }; n = j.length; bien++; }
