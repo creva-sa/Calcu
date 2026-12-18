@@ -38,23 +38,27 @@ export async function cargaFci() {
 async function hist30() {
   const base = new Date(F.fecha + 'T12:00:00'); base.setDate(base.getDate() - 30);
   const m = new Map();
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 14; k++) {
     const d = new Date(base); d.setDate(d.getDate() - k); const s = d.toISOString().slice(0, 10).replace(/-/g, '/');
     const r = await Promise.all(CATS.map(([c]) => trae(API + c + '/' + s).catch(() => [])));
     r.flat().forEach(x => { if (x.vcp > 0 && !m.has(x.fondo)) m.set(x.fondo, x); });
-    if (m.size > F.lista.length * .6) break;
+    if (m.size > F.lista.length * .9) break;
   }
   let n = 0;
-  for (const x of F.lista) { const a = m.get(x.n); if (a) { const d = dif(x.fecha, a.fecha); if (d >= 25 && d <= 40) { x.r30 = x.vcp / a.vcp - 1; x.d30 = d; n++; } } }
+  for (const x of F.lista) { const a = m.get(x.n); if (a) { const d = dif(x.fecha, a.fecha); if (d >= 25 && d <= 45) { x.r30 = x.vcp / a.vcp - 1; x.d30 = d; x.tna30 = x.r30 * 365 / d; n++; } } }
   F.h30 = n; avisa();
 }
 /* Top 5 por moneda: rendimiento de 30 días si hay datos suficientes, si no la tasa anual del último día.
    Se dejan afuera las clases de blanqueo (leyes 27.260 y 27.743) y los fondos chicos (menos patrimonio que la mediana de su moneda). */
 export function top(mon, cat) {
-  const l = F.lista.filter(x => x.mon == mon && !x.ley && (!cat || x.cat == cat));
+  const l = F.lista.filter(x => x.mon == mon && !x.ley && x.pat > 0 && (!cat || x.cat == cat));
   if (!l.length) return { usa: '', l: [] };
-  const pats = l.map(x => x.pat || 0).sort((a, b) => a - b), med = pats[Math.floor(pats.length / 2)];
-  const con30 = l.filter(x => isFinite(x.r30)).length > l.length * .4, k = con30 ? 'r30' : 'tna';
-  const ok = l.filter(x => (x.pat || 0) >= med && isFinite(x[k]) && Math.abs(con30 ? x.r30 : x.rd) < .5);
-  return { usa: k, l: ok.sort((a, b) => b[k] - a[k]).slice(0, 5) };
+  const pats = l.map(x => x.pat).sort((a, b) => a - b), med = pats[Math.floor(pats.length / 2)];
+  const g = l.filter(x => x.pat >= med);
+  /* Preferencia: rendimiento de 30 días (descarta saltos de más de 30% que suelen ser errores de carga) */
+  const c30 = g.filter(x => isFinite(x.r30) && Math.abs(x.r30) < .3);
+  if (c30.length >= 5) return { usa: 'r30', l: c30.sort((a, b) => b.r30 - a.r30).slice(0, 5) };
+  /* Sin datos de 30 días: tasa anual del último día, sin saltos diarios mayores al 1% */
+  const c1 = g.filter(x => isFinite(x.tna) && x.rd !== 0 && Math.abs(x.rd) < .01);
+  return { usa: 'tna', l: c1.sort((a, b) => b.tna - a.tna).slice(0, 5) };
 }
