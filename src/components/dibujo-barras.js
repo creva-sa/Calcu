@@ -1,0 +1,30 @@
+/* Dibujo SVG de barras (vertical, u horizontal en pantallas angostas), con dos ejes, títulos de eje, valores y globo */
+import { N, h, pasoLindo } from '../lib/util.js';
+
+export function dibBarras(box,o){const W=box.clientWidth;if(!W||!box.isConnected)return;if((W-76)/o.items.length<44)return dibHoriz(box,o);const it=o.items,n=it.length,L=62,R=14,T=26,band=(W-L-R)/Math.max(n,1),fs=12,cw=6.4;
+ const parte=s=>{const w=String(s).split(' '),ls=[''];for(const x of w){const c=ls.at(-1);if((c+' '+x).trim().length*cw>band-8&&c)ls.push(x);else ls[ls.length-1]=(c+' '+x).trim()}return ls};
+ const ancho=band>=70&&it.every(x=>parte(x.n).length<=3&&String(x.n).split(' ').every(w=>w.length*cw<=band-6)),lin=ancho?Math.max(1,...it.map(x=>parte(x.n).length)):0,mx=Math.max(...it.map(x=>String(x.n).length));
+ const B=ancho?24+lin*14+22:Math.min(170,mx*cw*.66+44),H=(o.h||300)+B,y1=(()=>{const m=Math.max(...it.map(x=>x.v),.01)*1.12,p=pasoLindo(m,5);return Math.ceil(m/p)*p})(),py=pasoLindo(y1,5),Y=v=>H-B-v/y1*(H-T-B),dec=py*100<1?1:0;
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="${h(o.titulo)}. Los valores están en la tabla de leyenda." tabindex="0">`;
+ for(let i=0;i<=Math.round(y1/py);i++){const v=i*py;g+=`<path class="gr${i?'':' cero'}" d="M${L} ${Y(v)}H${W-R}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${N(v*100,dec)}%</text>`}
+ it.forEach((x,i)=>{const cx=L+band*(i+.5),bw=Math.min(band*.64,90),y=Y(x.v),hh=H-B-y,r=Math.min(4,hh,bw/2);
+  g+=`<path class="k${x.col}" d="M${cx-bw/2} ${H-B}V${y+r}Q${cx-bw/2} ${y} ${cx-bw/2+r} ${y}H${cx+bw/2-r}Q${cx+bw/2} ${y} ${cx+bw/2} ${y+r}V${H-B}Z"/><text class="vl" x="${cx}" y="${y-7}" text-anchor="middle">${N(x.v*100,1)}%</text>`;
+  g+=ancho?parte(x.n).map((l,j)=>`<text class="xl" x="${cx}" y="${H-B+17+j*14}" text-anchor="middle">${h(l)}</text>`).join(''):`<text class="xl" text-anchor="end" transform="translate(${cx+4} ${H-B+12}) rotate(-38)">${h(x.n)}</text>`});
+ g+=`<path class="eje" d="M${L} ${H-B}H${W-R}"/><text class="tl" x="${(L+W-R)/2}" y="${H-8}" text-anchor="middle">${h(o.xl)}</text><text class="tl" transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${h(o.yl)}</text><rect class="hl" hidden/></svg><div class="globo" hidden></div>`;
+ box.innerHTML=g;const svg=box.firstChild,tip=box.lastChild,hl=svg.querySelector('.hl');let act=-1;
+ const ver=i=>{act=i;const x=it[i];if(!x){tip.hidden=true;hl.setAttribute('hidden','');return}const cx=L+band*(i+.5);hl.removeAttribute('hidden');hl.setAttribute('x',cx-band/2+1);hl.setAttribute('y',T-10);hl.setAttribute('width',band-2);hl.setAttribute('height',H-B-T+10);
+  tip.hidden=false;tip.innerHTML=`<b>${h(x.n)}</b>`+x.f.map(q=>`<span><strong>${q[1]}</strong> ${q[0]}</span>`).join('');const w=tip.offsetWidth,k=tip.offsetHeight,yy=Y(x.v);tip.style.left=Math.max(0,Math.min(W-w,cx+band/2+6+w>W?cx-band/2-6-w:cx+band/2+6))+'px';tip.style.top=Math.max(0,Math.min(H-k,yy-k/2))+'px'};
+ const idx=v=>{const b=svg.getBoundingClientRect(),i=Math.floor((v.clientX-b.left-L)/band);return i>=0&&i<n?i:-1};
+ svg.onpointermove=v=>{const i=idx(v);if(i!=act)ver(i);svg.style.cursor=i>=0&&o.clic?'pointer':''};svg.onpointerleave=v=>{if(v.pointerType=='mouse')ver(-1)};svg.onblur=()=>ver(-1);
+ svg.onclick=v=>{const i=idx(v);if(i>=0){ver(i);o.clic?.(it[i])}};svg.onkeydown=v=>{if(/Arrow(Right|Left)/.test(v.key)){v.preventDefault();ver((act+(v.key=='ArrowRight'?1:-1)+n)%n)}if(v.key=='Enter'&&act>=0)o.clic?.(it[act]);if(v.key=='Escape')ver(-1)}}
+/* Versión horizontal para pantallas angostas: eje Y con los nombres, eje X con el porcentaje */
+export function dibHoriz(box,o){const W=box.clientWidth,it=o.items,n=it.length,cw=6.4,Lw=Math.min(W*.42,Math.max(...it.map(x=>String(x.n).length))*cw+14),L=Lw+20,R=44,T=30,fila=30,B=46,H=T+n*fila+B,x1=(()=>{const m=Math.max(...it.map(x=>x.v),.01)*1.05,p=pasoLindo(m,4);return Math.ceil(m/p)*p})(),px=pasoLindo(x1,4),X=v=>L+v/x1*(W-L-R),dec=px*100<1?1:0;
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="${h(o.titulo)}. Los valores están en la tabla de leyenda." tabindex="0"><text class="tl" x="${L-8}" y="16" text-anchor="end">${h(o.xl)}</text>`;
+ for(let i=0;i<=Math.round(x1/px);i++){const v=i*px;g+=`<path class="gr${i?'':' cero'}" d="M${X(v)} ${T-6}V${H-B}"/><text x="${X(v)}" y="${H-B+16}" text-anchor="middle">${N(v*100,dec)}%</text>`}
+ it.forEach((x,i)=>{const y=T+i*fila+5,hh=fila-10,w=Math.max(1,X(x.v)-L),r=Math.min(4,w,hh/2);let nm=String(x.n);while(nm.length*cw>Lw&&nm.length>4)nm=nm.slice(0,-2);if(nm!=String(x.n))nm=nm.trim()+'…';
+  g+=`<text class="xl" x="${L-8}" y="${y+hh/2+4}" text-anchor="end">${h(nm)}</text><path class="k${x.col}" d="M${L} ${y}H${L+w-r}Q${L+w} ${y} ${L+w} ${y+r}V${y+hh-r}Q${L+w} ${y+hh} ${L+w-r} ${y+hh}H${L}Z"/><text class="vl" x="${L+w+5}" y="${y+hh/2+4}">${N(x.v*100,1)}%</text>`});
+ g+=`<path class="eje" d="M${L} ${T-6}V${H-B}"/><text class="tl" x="${(L+W-R)/2}" y="${H-10}" text-anchor="middle">${h(o.yl)}</text><rect class="hl" hidden/></svg><div class="globo" hidden></div>`;
+ box.innerHTML=g;const svg=box.firstChild,tip=box.lastChild,hl=svg.querySelector('.hl');let act=-1;
+ const ver=i=>{act=i;const x=it[i];if(!x){tip.hidden=true;hl.setAttribute('hidden','');return}const y=T+i*fila;hl.removeAttribute('hidden');hl.setAttribute('x',0);hl.setAttribute('y',y);hl.setAttribute('width',W);hl.setAttribute('height',fila);tip.hidden=false;tip.innerHTML=`<b>${h(x.n)}</b>`+x.f.map(q=>`<span><strong>${q[1]}</strong> ${q[0]}</span>`).join('');const k=tip.offsetHeight;tip.style.left=Math.max(0,W-tip.offsetWidth)+'px';tip.style.top=(y-k-4>0?y-k-4:y+fila+4)+'px'};
+ const idx=v=>{const b=svg.getBoundingClientRect(),i=Math.floor((v.clientY-b.top-T)/fila);return i>=0&&i<n?i:-1};
+ svg.onpointermove=v=>{const i=idx(v);if(i!=act)ver(i)};svg.onpointerleave=v=>{if(v.pointerType=='mouse')ver(-1)};svg.onblur=()=>ver(-1);svg.onclick=v=>{const i=idx(v);if(i>=0){ver(i);o.clic?.(it[i])}};svg.onkeydown=v=>{if(/Arrow(Down|Up)/.test(v.key)){v.preventDefault();ver((act+(v.key=='ArrowDown'?1:-1)+n)%n)}if(v.key=='Enter'&&act>=0)o.clic?.(it[act]);if(v.key=='Escape')ver(-1)}}

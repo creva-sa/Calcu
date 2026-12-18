@@ -1,0 +1,40 @@
+import { useEffect, useRef, useState } from 'react';
+import { useCalcu, S, R, PUB, cambia, reinicia } from './lib/store.js';
+import { actualiza } from './lib/mercado.js';
+import { MENU, NAV } from './menu.js';
+import Inicio from './views/Inicio.jsx';
+import Cauciones, { Comparativa } from './views/Cauciones.jsx';
+import Letras, { Conversion } from './views/Letras.jsx';
+import Instrumento from './views/Instrumento.jsx';
+import Cartera from './views/Cartera.jsx';
+import Fuentes from './views/Fuentes.jsx';
+
+const VISTAS = { inicio: Inicio, cauciones: Cauciones, comparativa: Comparativa, letras: Letras, conversion: Conversion, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes };
+const ruta = () => { const r = location.hash.slice(1); return r == 'precios' ? 'fuentes' : Object.hasOwn(VISTAS, r) ? r : 'inicio'; };
+/* Ícono de tuerca */
+const pts = []; for (let i = 0; i < 8; i++) for (const [da, rr] of [[-.2, 7], [-.13, 10], [.13, 10], [.2, 7]]) { const t = i * Math.PI / 4 + da; pts.push((12 + rr * Math.sin(t)).toFixed(2) + ' ' + (12 - rr * Math.cos(t)).toFixed(2)); }
+const TUERCA = 'M' + pts.join('L') + 'ZM12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z';
+
+function Config({ dlg }) {
+  const [seg, setSeg] = useState(0);
+  return <dialog ref={dlg} aria-labelledby="dt" onClose={() => setSeg(0)}><form method="dialog"><h2 id="dt">Configuración</h2>
+    <fieldset><legend>Modo</legend>{[['claro', 'Claro'], ['sepia', 'Sepia'], ['oscuro', 'Oscuro']].map(([v, n]) => <label key={v}><input type="radio" name="tema" value={v} checked={S.tema == v} onChange={() => cambia(() => S.tema = v)} />{n}</label>)}</fieldset>
+    <label>Dólar de referencia<select id="s_casa" value={S.casa} onChange={e => cambia(() => { S.casa = e.target.value; delete S.tc; })}><option value="bolsa">MEP (bolsa)</option><option value="contadoconliqui">Contado con liquidación</option><option value="oficial">Oficial minorista</option><option value="mayorista">Mayorista</option></select></label>
+    <label>Precio de mercado a usar<select id="s_base" value={S.base} onChange={e => cambia(() => S.base = e.target.value)}><option value="c">Último operado</option><option value="a">Punta vendedora</option><option value="b">Punta compradora</option></select></label>
+    <div className="acc"><button type="button" className="b2" onClick={() => { if (seg == 1) { reinicia(); setSeg(2); } else setSeg(1); }}>{['Restablecer todo', 'Confirmar: borra fórmulas, valores e instrumentos propios', 'Listo, valores originales'][seg]}</button><button className="b1">Cerrar</button></div>
+  </form></dialog>;
+}
+export default function App() {
+  useCalcu(); const [r, setR] = useState(ruta()), dlg = useRef();
+  useEffect(() => { const f = () => { setR(ruta()); scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEffect(() => { document.documentElement.dataset.tema = S.tema; });
+  useEffect(() => { document.title = r == 'inicio' ? 'Calcu' : 'Calcu · ' + MENU.flatMap(x => x[1]).find(x => x[0] == r)[1]; }, [r]);
+  useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, 3e5); return () => clearInterval(i); }, []);
+  const V = VISTAS[r];
+  return <>
+    <header><a href="#inicio"><b>Calcu</b><span>La calculadora de CREVA</span></a>
+      <nav id="nav" aria-label="Principal">{NAV.map(([k, n]) => <a key={k} href={'#' + k} aria-current={k == r ? 'page' : undefined}>{n}</a>)}</nav>
+      {!PUB && <button id="act" disabled={R.andando} onClick={actualiza}>{R.andando ? 'Actualizando…' : 'Actualizar precios'}</button>}
+      <button id="cfg" aria-haspopup="dialog" aria-label="Configuración" title="Configuración" onClick={() => dlg.current.showModal()}><svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={TUERCA} /></svg></button></header>
+    <main><V key={r} /></main><Config dlg={dlg} /></>;
+}

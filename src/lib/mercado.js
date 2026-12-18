@@ -1,0 +1,55 @@
+/* Fuentes de precios, cotizaciones y catálogo de bonos y ON */
+import { nd, separar, flujoDe, BONOS, ONS } from './motor.js';
+import { S, D, EST, R, FER, PUB, graba, avisa } from './store.js';
+import { FOTO } from './foto.js';
+import { hoy } from './util.js';
+
+export const FUENTES = [
+  ['letras', 'data912 · letras', 'https://data912.com/live/arg_notes', 'Precios de LECAP y demás letras'],
+  ['bonos', 'data912 · bonos', 'https://data912.com/live/arg_bonds', 'Precios de bonos y BONCAP'],
+  ['ons', 'data912 · ON', 'https://data912.com/live/arg_corp', 'Precios de obligaciones negociables'],
+  ['dolar', 'DolarApi', 'https://dolarapi.com/v1/dolares', 'Oficial, MEP, CCL y mayorista'],
+  ['argd', 'ArgentinaDatos · letras', 'https://api.argentinadatos.com/v1/finanzas/letras', 'Letras vigentes y precio de respaldo'],
+  ['fer', 'ArgentinaDatos · feriados', 'https://api.argentinadatos.com/v1/feriados/', 'Feriados para la liquidación a 24 h'],
+  ['rend', 'rendimientos.co', 'https://rendimientos.co/api/config', 'Flujos de bonos y ON que no están en el catálogo']];
+export const CASAS = { bolsa: 'MEP', contadoconliqui: 'CCL', oficial: 'oficial minorista', mayorista: 'mayorista' };
+
+async function trae(u) { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(u, { signal: c.signal, cache: 'no-store' }); if (!r.ok) throw Error('respondió ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+export async function actualiza() {
+  if (R.andando || PUB) return; R.andando = true; avisa(); let bien = 0;
+  await Promise.all(FUENTES.map(async ([id, , u]) => {
+    try {
+      let n = 0;
+      if (id == 'fer') { const a = new Date().getFullYear(), l = (await Promise.all([a, a + 1].map(x => trae(u + x)))).flat(); FER.clear(); FOTO.fer.forEach(x => FER.add(x)); l.forEach(x => FER.add(x.fecha)); graba('calcu.fer', [...FER]); n = l.length; }
+      else {
+        const j = await trae(u);
+        if (id == 'dolar') { for (const x of j) if (x.venta > 0) D.dol[x.casa] = x.venta; n = j.length; }
+        else if (id == 'argd') { D.argd = j.letras || []; n = D.argd.length; }
+        else if (id == 'rend') { D.rend = { soberanos: j.soberanos || {}, ons: j.ons || {}, letras: j.lecaps?.letras || [] }; n = Object.keys(D.rend.soberanos).length + Object.keys(D.rend.ons).length; }
+        else { if (!Array.isArray(j) || !j.length) throw Error('no trajo datos'); for (const x of j) D.q[x.symbol] = { c: +x.c, b: +x.px_bid, a: +x.px_ask, v: +x.v, p: +x.pct_change, g: id }; n = j.length; bien++; }
+      }
+      EST[id] = { ok: 1, n, t: Date.now() };
+    } catch (e) { EST[id] = { ok: 0, e: e.name == 'AbortError' ? 'no respondió en 15 segundos' : navigator.onLine === false ? 'sin conexión a internet' : e.message == 'Failed to fetch' ? 'no se pudo conectar' : e.message }; }
+  }));
+  if (bien) { D.ts = Date.now(); D.foto = false; }
+  graba('calcu.datos', D); R.andando = false; avisa();
+}
+const fh = t => new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+export const selloTxt = () => PUB ? `Precios del ${fh(FOTO.ts)} (ON: ${fh(FOTO.tsOn)}) · data912 y DolarApi. Se renuevan cada vez que se publica una versión nueva de la página.` : D.foto ? `Precios guardados del ${fh(FOTO.ts)}. Tocá “Actualizar precios” para traer los de hoy.` : 'Precios del ' + new Date(D.ts).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' · data912';
+export const precio = t => { const q = D.q[t]; if (!q) return NaN; const x = S.base == 'a' ? q.a || q.c : S.base == 'b' ? q.b || q.c : q.c || q.a; return x > 0 ? x : NaN; };
+export const tcRef = () => S.tc ?? D.dol[S.casa] ?? NaN;
+
+/* descarta cronogramas cuya tasa implícita salta de un período a otro */
+const parejo = fl => { let r = 100; const t = fl.map(x => { const i = x[1] / r; r -= x[2]; return i; }).slice(1); return t.length < 2 || Math.max(...t) < 1.5 * Math.min(...t); };
+/* Catálogo: condiciones de emisión + flujos de rendimientos.co + instrumentos propios */
+export function catalogo(g) {
+  const base = g == 'on' ? ONS : BONOS, o = {}; for (const k in base) o[k] = { ...base[k], src: 'condiciones de emisión' };
+  const r = g == 'on' ? D.rend?.ons : D.rend?.soberanos;
+  for (const k in r || {}) { const x = r[k], t = (g == 'on' && x.ticker_d912 ? x.ticker_d912.replace(/D$/, '') : k); if (o[t] || !Array.isArray(x.flujos)) continue; const fl = separar(x.flujos); if (fl && parejo(fl)) o[t] = { n: x.nombre || t, vto: x.vencimiento, fl, src: 'rendimientos.co', ars: x.flujos && g == 'on' ? t + 'O' : t }; }
+  for (const k in S.propios) if (S.propios[k].g == g) o[k] = { ...S.propios[k], src: 'cargado por vos' };
+  const t = nd(hoy()); for (const k in o) if (nd(o[k].vto) <= t && !S.propios[k]) delete o[k];
+  return o;
+}
+export const flujos = (k, o) => S.inst[k]?.fl || o.fl || flujoDe(o);
+const simb = (g, k, o, m) => m == 'P' ? o.ars || (g == 'on' ? k + 'O' : k) : k + m;
+export const cotiza = (g, k, o, m) => m != 'P' ? precio(simb(g, k, o, m)) : precio(simb(g, k, o, 'P')) / tcRef();
