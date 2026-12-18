@@ -11,8 +11,8 @@ Estructura: src/lib (cálculos, datos de mercado y cartera), src/components (gr�
 
 ## Publicación
 
-Cada cambio que se sube a `main` se publica solo en GitHub Pages (ver `.github/workflows/publicar.yml`): https://creva-sa.github.io/calcu/
+Cada cambio que se sube a `main` se publica solo en GitHub Pages (ver `.github/workflows/publicar.yml`): https://creva-sa.github.io/Calcu/
 
 ## Publicación
 
-Cada cambio que se sube a `main` se publica solo en GitHub Pages (ver `.github/workflows/publicar.yml`): https://creva-sa.github.io/calcu/
+Cada cambio que se sube a `main` se publica solo en GitHub Pages (ver `.github/workflows/publicar.yml`): https://creva-sa.github.io/Calcu/
