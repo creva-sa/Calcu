@@ -31,7 +31,7 @@ export default function Letras() {
   const tot = k => k == 'monto' ? N(T.monto) : k == 'total' ? FMT.ars(T.total) : k == 'directo' && T.monto ? FMT.pc(T.total / T.monto - 1) : k == 'pf' ? FMT.ars(T.pf) : k == 'vs' ? ZF.vs(T.monto ? T.vs : NaN) : '';
   const cls = (k, x) => /^(cambio|directo|vs)$/.test(k) ? x > 0 ? 'si' : x < 0 ? 'no' : undefined : undefined;
   const M = Object.fromEntries(FL.map(x => [x[0], x]));
-  return <><Cab t="LECAP y BONCAP" d={vis == 'p' ? 'Planilla original por columnas. Al vaciar una celda amarilla vuelve el dato automático.' : vis == 's' ? 'Precios y rendimientos. Al vaciar una celda amarilla vuelve el dato automático.' : 'Cargá un monto o una cantidad de nominales y se calcula el resto. Al vaciar una celda amarilla vuelve el dato automático.'} />
+  return <><Cab t="LECAP y BONCAP" d={vis == 'p' ? 'Planilla original por columnas. Al vaciar una celda editable vuelve el dato automático.' : vis == 's' ? 'Precios y rendimientos. Al vaciar una celda editable vuelve el dato automático.' : 'Cargá un monto o una cantidad de nominales y se calcula el resto. Al vaciar una celda editable vuelve el dato automático.'} />
     <div className="barra bl">
       {vis != 'p' && <label className="bus">Buscar por ticker<input id="z_b" value={busca} onChange={e => setBusca(e.target.value.trim())} autoComplete="off" placeholder="S29E7" /></label>}
       <label>Comisión bróker<Num id="g_com" fmt="pc" value={g.com ?? .003} onValue={x => cambia(() => fija(S.letg, 'com', x))} /></label>
@@ -70,7 +70,7 @@ export function Conversion() {
     <div className="scroll"><table className="let"><thead><tr><th>LETRAS</th>{L.map(x => <th key={x[0]}>{x[0]}</th>)}</tr></thead><tbody>
       {CONV.map(r => <tr key={r[0]} className={r[4]}><th>{r[1]}</th>{L.map(([t, v]) => r[3] ? <td key={t} className="in"><input type="date" aria-label={r[1] + ' ' + t} value={isFinite(v[r[0]]) ? ds(v[r[0]]) : ''} onChange={e => setLet(t, r[0], e.target.value)} /></td> : <td key={t}>{r[2] == 'x' ? (+v.liq ? '24 h' : 'CI') : FMT[r[2]](v[r[0]])}</td>)}</tr>)}
     </tbody></table></div>
-    <p className="nota">Sin fecha de emisión no se puede calcular el plazo original: cargala en la celda amarilla.</p><div className="acc"><BtnCopia /></div>
+    <p className="nota">Sin fecha de emisión no se puede calcular el plazo original: cargala en la celda editable.</p><div className="acc"><BtnCopia /></div>
     <div className="dos"><section className="hoja"><h2>Conversor de tasas</h2><table><tbody>
       <tr><th><label htmlFor="x_tasa">Tasa</label></th><td className="in"><Num id="x_tasa" fmt="pc" value={i} onValue={x => cv('tasa', x)} /></td></tr>
       <tr><th><label htmlFor="x_tipo">Expresada como</label></th><td className="in"><select id="x_tipo" value={tp} onChange={e => cv('tipo', e.target.value)}><option>TNA</option><option>TEM</option><option>TEA</option></select></td></tr>

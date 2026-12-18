@@ -24,7 +24,7 @@ function TTasa() {
 }
 export default function Cauciones() {
   useCalcu();
-  return <><Cab t="Calculadora de Cauciones Bursátiles (Tomadora y Colocadora)" d="Modificá únicamente las celdas en amarillo. Arancel y Derechos calculados sobre Monto Bruto (Capital + Interés) igual que el bróker." />
+  return <><Cab t="Calculadora de Cauciones Bursátiles (Tomadora y Colocadora)" d="Modificá únicamente las celdas con fondo marfil. Arancel y Derechos calculados sobre Monto Bruto (Capital + Interés) igual que el bróker." />
     <div className="tres">{['t', 'c'].map(s => {
       const r = CAL(s), v = cauc(s), iv = v.iva * 100;
       const fila = x => <tr key={x[0]} className={x[4]}><th>{x[1]}{/^iva_com/.test(x[0]) && ` (${N(iv, Number.isInteger(+iv.toFixed(6)) ? 0 : 2)}%)`}</th><td>{FMT[x[2]](v[x[0]])}</td></tr>;
