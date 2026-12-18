@@ -34,7 +34,6 @@ export default function App() {
   return <>
     <header><a href="#inicio"><b>Calcu</b><span>La calculadora de CREVA</span></a>
       <nav id="nav" aria-label="Principal">{NAV.map(([k, n]) => <a key={k} href={'#' + k} aria-current={k == r ? 'page' : undefined}>{n}</a>)}</nav>
-      {!PUB && <button id="act" disabled={R.andando} onClick={actualiza}>{R.andando ? 'Actualizando…' : 'Actualizar precios'}</button>}
       <button id="cfg" aria-haspopup="dialog" aria-label="Configuración" title="Configuración" onClick={() => dlg.current.showModal()}><svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={TUERCA} /></svg></button></header>
     <main><V key={r} /></main><Config dlg={dlg} /></>;
 }

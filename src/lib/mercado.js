@@ -35,7 +35,7 @@ export async function actualiza() {
   graba('calcu.datos', D); R.andando = false; avisa();
 }
 const fh = t => new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-export const selloTxt = () => PUB ? `Precios del ${fh(FOTO.ts)} (ON: ${fh(FOTO.tsOn)}) · data912 y DolarApi. Se renuevan cada vez que se publica una versión nueva de la página.` : D.foto ? `Precios guardados del ${fh(FOTO.ts)}. Tocá “Actualizar precios” para traer los de hoy.` : 'Precios del ' + new Date(D.ts).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) + ' · data912';
+export const selloTxt = () => PUB ? `Precios del ${fh(FOTO.ts)} (ON: ${fh(FOTO.tsOn)}) · data912 y DolarApi. Se renuevan cada vez que se publica una versión nueva de la página.` : R.andando && D.foto ? 'Trayendo los precios de hoy…' : D.foto ? `Precios guardados del ${fh(FOTO.ts)}: no se pudieron traer los de hoy. Se vuelve a intentar cada 5 minutos.` : `Precios del ${fh(D.ts)} · data912 y DolarApi · se actualizan solos cada 5 minutos.`;
 export const precio = t => { const q = D.q[t]; if (!q) return NaN; const x = S.base == 'a' ? q.a || q.c : S.base == 'b' ? q.b || q.c : q.c || q.a; return x > 0 ? x : NaN; };
 export const tcRef = () => S.tc ?? D.dol[S.casa] ?? NaN;
 

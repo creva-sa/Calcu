@@ -4,7 +4,7 @@
 [data-tema=oscuro]{--bg:#171717;--p:#212121;--t:#f2f2f2;--t2:#b5b5b5;--l:#3d3d3d;--sub:#2b4420;--st:#2c2c2c;--in:#262622;--ama:#33322a;--neg:#4d2723;--link:#8fdc62;--mal:#ff9d92;--s0:#55ad24;--k0:#55ad24;--k1:#4a7fe8;--k2:#d94f9c;--k3:#c98d10;--k4:#10a39b;--k5:#9a74e8;--k6:#e2643a;--k7:#3a96d6;--k8:#8f9e00;--k9:#b0601a;--k10:#e0709e;--k11:#7484e0;--kx:#8f8f8f;--s1:#4a7fe8;--s2:#d94f9c;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scrollbar-gutter:stable}
-body{margin:0;background:var(--bg);color:var(--t);font:400 15px/1.5 Poppins,"Segoe UI",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--t);font:400 15px/1.5 Arial,Helvetica,sans-serif}
 [hidden]{display:none!important}
 header{background:#171717;color:#f2f2f2;border-bottom:4px solid var(--v);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px var(--g)}
 header>a:first-child{color:inherit;text-decoration:none;margin-right:12px;line-height:1.2}
@@ -134,9 +134,9 @@ dialog .acc{justify-content:space-between}
 :root{--h:#fff;--ht:#171717;--hl:#d9d9d9;--ac:#609c3c;--b1:#1f2a22;--b1t:#fff;--cab:#f6f7f5}
 [data-tema=sepia]{--h:#f9f2e2;--ht:#33291a;--hl:#d5c6a6;--ac:#5f7f2a;--b1:#33291a;--b1t:#f9f2e2;--cab:#f3ead6}
 [data-tema=oscuro]{--h:#1c1c1c;--ht:#f2f2f2;--hl:#3d3d3d;--ac:#64c72b;--b1:#e9ece6;--b1t:#171717;--cab:#262626}
-body{font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:0}
+body{font-family:Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:0}
 header{background:var(--h);color:var(--ht);border-bottom:1px solid var(--hl);box-shadow:inset 0 3px var(--ac);padding:12px var(--g) 10px}
-header b{font-family:Poppins,"IBM Plex Sans",sans-serif;color:var(--ht);font-size:24px;letter-spacing:.2px}
+header b{font-family:Arial,Helvetica,sans-serif;font-weight:700;color:var(--ht);font-size:24px;letter-spacing:.2px}
 header b::after{content:"";display:inline-block;width:7px;height:7px;background:var(--ac);margin-left:4px}
 header span{color:var(--t2);font-size:12.5px}
 #nav a{color:var(--t2);border-radius:0;padding:9px 11px;border-bottom:2px solid transparent}#nav a:hover{background:none;color:var(--ht)}
