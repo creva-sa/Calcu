@@ -1,5 +1,5 @@
 import { useCalcu, S, cambia } from '../lib/store.js';
-import { CASAS_D, cotiz, implicitos, mep, mepDef, BONOS_MEP } from '../lib/dolar.js';
+import { CASAS_D, cotiz, mep, mepDef, BONOS_MEP } from '../lib/dolar.js';
 import { N, FMT, fija } from '../lib/util.js';
 import { Num } from '../components/Campos.jsx';
 import { Cab, Sello, BtnCopia } from '../components/Comunes.jsx';
@@ -10,16 +10,13 @@ const hora = f => f ? new Date(f).toLocaleString('es-AR', { day: '2-digit', mont
 
 export default function Dolar() {
   useCalcu();
-  const of = cotiz('oficial')?.v, I = implicitos(), v = mep(), pon = (k, x) => cambia(() => fija(S.mep ??= {}, k, x));
+  const of = cotiz('oficial')?.v, v = mep(), pon = (k, x) => cambia(() => fija(S.mep ??= {}, k, x));
   const ref = [['Oficial BNA (venta)', of], ['Tarjeta', cotiz('tarjeta')?.v ?? v.tarjeta], ['Blue', cotiz('blue')?.v], ['MEP de mercado', cotiz('bolsa')?.v], ['CCL de mercado', cotiz('contadoconliqui')?.v]];
   const fila = (n, x, cl, f = ars) => <tr className={cl}><th>{n}</th><td>{f(x)}</td></tr>;
-  return <><Cab t="Dólar" d="Cotizaciones del día, dólar implícito en cada bono y calculadora para comprar dólar MEP." /><Sello />
+  return <><Cab t="Dólar" d="Cotizaciones del día y calculadora para comprar dólar MEP." /><Sello />
     <div className="dcards">{CASAS_D.map(([k, n]) => { const x = cotiz(k); if (!x) return null; return <div key={k} className={k == 'bolsa' ? 'act' : undefined}>
       <h3>{n}</h3><b>{ars(x.v)}</b><span>Compra {ars(x.c)}</span><span>Brecha con el oficial {k == 'oficial' ? '–' : pc(x.v / of - 1)}</span><small>{hora(x.f)}</small></div>; })}</div>
 
-    <section className="hoja"><h2>MEP y CCL implícitos por bono</h2><div className="scroll"><table className="lista"><thead><tr><th>Bono</th><th>Precio en pesos</th><th>Precio en USD MEP</th><th>MEP (último)</th><th>MEP para comprar</th><th>MEP para vender</th><th>CCL (último)</th><th>Canje CCL/MEP</th><th>Volumen USD</th></tr></thead>
-      <tbody>{I.map(x => <tr key={x.t} className={x.t == v.bono ? 'act' : undefined}><th><button onClick={() => cambia(() => { S.mep = { ...(S.mep || {}), bono: x.t }; delete S.mep.px; delete S.mep.pxu; })}>{x.t}</button></th><td>{N(x.ars)}</td><td>{N(x.usd)}</td><td>{ars(x.mep)}</td><td>{ars(x.mepC)}</td><td>{ars(x.mepV)}</td><td>{ars(x.ccl)}</td><td>{pc(x.canje)}</td><td>{isFinite(x.vol) ? N(x.vol, 0) : '–'}</td></tr>)}</tbody></table></div>
-      <p className="nota">“Para comprar” usa la punta vendedora del bono en pesos y la compradora del bono en dólares; “para vender”, al revés. Tocá un bono para usarlo en la calculadora.</p></section>
 
     <Cab sub id="calc-mep" t="Calculadora de Dólar MEP" d="Compra del bono en pesos y venta en dólares, con las fórmulas de la planilla. Las celdas con fondo marfil se pueden modificar; al vaciarlas vuelve el dato de mercado." />
     <div className="tres">
