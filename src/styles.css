@@ -258,3 +258,23 @@ main.vtab{padding:0;display:flex;flex-direction:column}
 .tablero iframe{flex:1;width:100%;border:0;display:block;background:#0f1622}
 .tabext{position:absolute;right:12px;bottom:12px;background:#171717e6;color:#fff;font-size:12px;padding:6px 10px;border-radius:4px;text-decoration:none;opacity:.75}
 .tabext:hover,.tabext:focus-visible{opacity:1}
+
+/* Encabezado: botones arriba y radio debajo */
+.hder{display:flex;flex-direction:column;align-items:flex-end;gap:6px;position:relative}
+.hbtn{display:flex;align-items:center;gap:8px}
+#pcomp{display:grid;place-items:center;width:42px;height:42px;padding:0;background:#262626;color:#fff;border:1px solid #4a4a4a;border-radius:4px;cursor:pointer}
+#pcomp:hover{border-color:#fff}#pcomp:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+.radio{position:relative}
+.rbtn{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:0 10px;background:none;color:#d2d2d2;border:1px solid #4a4a4a;border-radius:15px;font:inherit;font-size:12.5px;cursor:pointer}
+.rbtn:hover{color:#fff;border-color:#fff}.rbtn.on{background:var(--v);border-color:var(--v);color:#171717;font-weight:700}
+.rbtn:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+.rcard{position:absolute;right:0;top:36px;z-index:50;width:320px;background:#171717;border:1px solid #4a4a4a;border-radius:6px;box-shadow:0 8px 24px #0006;overflow:hidden}
+.rcard iframe{display:block;width:100%;height:150px;border:0}
+.rcard.mini iframe{height:1px;opacity:0}
+.rbar{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 10px;color:#d2d2d2;font-size:12px}
+.rbar button{background:none;border:0;color:#fff;font-size:16px;width:28px;height:26px;cursor:pointer}
+/* Pestaña nueva del tablero */
+.tablero.solo{position:fixed;inset:0;min-height:0}
+.tvolver{position:absolute;left:256px;top:16px;z-index:5;display:inline-flex;align-items:center;gap:4px;padding:5px 9px;background:#64c72b;color:#0f1622;font:700 12px/1 Arial,sans-serif;border-radius:4px;text-decoration:none;box-shadow:0 2px 6px #0005}
+.tvolver:hover{filter:brightness(1.1)}.tvolver:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tablero:fullscreen{min-height:100vh}
