@@ -124,22 +124,27 @@ export function analiza(CART){const m=S.kmodo||'s',tc=tcK(),P=CART.pos.map(p=>{c
  return{P:P.sort((a,b)=>b.ars-a.ars),G,T,TU,tc,m,GA,TA,PAS,TP:PAS.reduce((a,p)=>a+p.ars,0)}}
 
 
-/* --- Perfil de riesgo: conservadora, moderada o arriesgada ---
-   Cada activo va a un nivel según su clase: conservador (liquidez, letras en pesos, cauciones colocadoras,
-   FCI money market y de renta fija en pesos), moderado (bonos soberanos y subsoberanos, ON, otros FCI y otros activos)
-   o arriesgado (acciones, CEDEAR, criptomonedas, FCI de renta variable). Índice 0–100 = 0 × conservador + 50 × moderado
-   + 100 × arriesgado, sobre los activos. Si hay pasivos (caución tomadora, deudas), el índice se multiplica por el
-   apalancamiento (activos / patrimonio neto), con tope 100. */
-export const NIVELES=[['c','Conservador',0],['m','Moderado',50],['a','Arriesgado',100]];
-export function nivelDe(p){const k=p.c?.clase||'',d=nrm((p.desc||'')+' '+(p.tipo||'')),sub=p.c?.sub||'';
- if(/cauci/.test(d))return 'c';
- if(k=='Liquidez'||k=='Renta fija en pesos')return 'c';
- if(k=='FCI')return /Money market|Renta fija en pesos/.test(sub)?'c':/Renta variable/.test(sub)?'a':'m';
- if(k=='Acciones argentinas'||k=='CEDEAR'||k=='Criptomonedas')return 'a';
- return 'm'}
-export function perfil(A){const PA=A.P.filter(p=>p.ars>0),TA=PA.reduce((a,p)=>a+p.ars,0);
- const B=Object.fromEntries(NIVELES.map(([k,n,v])=>[k,{k,n,v,ars:0,t:[]}]));for(const p of PA){const b=B[nivelDe(p)];b.ars+=p.ars;b.t.push(p.t)}
+/* --- Perfil de riesgo: se compara la cartera con carteras modelo parametrizables ---
+   Los activos se reparten en 5 componentes y se mide cuánto coincide la composición con cada modelo:
+   coincidencia = 1 − (suma de diferencias absolutas) / 2. El perfil es el modelo con mayor coincidencia. */
+export const COMP=[['acc','Acciones y ETF'],['rf','Renta fija'],['btc','Bitcoin'],['mac','Momentum acciones'],['mcr','Momentum cripto']];
+export const PF0={modelos:[
+  ['Conservador',{acc:60,rf:30,btc:10,mac:0,mcr:0}],
+  ['Moderado',{acc:60,rf:20,btc:20,mac:0,mcr:0}],
+  ['Arriesgado',{acc:30,rf:20,btc:40,mac:10,mcr:0}],
+  ['Súper arriesgado',{acc:40,rf:10,btc:30,mac:10,mcr:10}]],
+ btc:'BTC, IBIT, FBTC, BITO, ARKB, GBTC',mom:'',momCr:''};
+export const pfP=()=>{const p=S.pf||{};return{...PF0,...p,modelos:p.modelos||PF0.modelos}};
+const lista=s=>new Set(String(s||'').toUpperCase().split(/[\s,;]+/).filter(Boolean));
+export function compDe(p,P=pfP()){const t=String(p.t).toUpperCase(),k=p.c?.clase||'',sec=p.c?.sector||p.g||'',sub=p.c?.sub||'';
+ if(lista(P.mom).has(t))return 'mac';
+ if(lista(P.btc).has(t))return 'btc';
+ if(lista(P.momCr).has(t)||k=='Criptomonedas'||sec=='Criptomonedas')return /^BTC/.test(t)?'btc':'mcr';
+ if(k=='Acciones argentinas'||k=='CEDEAR'||sec=='Índices y ETF'||(k=='FCI'&&/Renta variable/.test(sub)))return 'acc';
+ return 'rf'}
+export function perfil(A){const P=pfP(),PA=A.P.filter(p=>p.ars>0),TA=PA.reduce((a,p)=>a+p.ars,0);
+ const B=Object.fromEntries(COMP.map(([k,n])=>[k,{k,n,ars:0,t:[]}]));for(const p of PA){const b=B[compDe(p,P)];b.ars+=p.ars;b.t.push(p.t)}
  for(const b of Object.values(B))b.w=TA?b.ars/TA:0;
- const base=NIVELES.reduce((a,[k,,v])=>a+B[k].w*v,0),apal=A.PAS?.length?(A.T>0?TA/A.T:Infinity):1,ind=Math.min(100,base*apal);
- const per=ind<33.5?'Conservadora':ind<66.5?'Moderada':'Arriesgada';
- return{B:NIVELES.map(([k])=>B[k]),base,apal,ind,per,TA}}
+ const M=P.modelos.map(([n,m])=>{const s=COMP.reduce((a,[k])=>a+(+m[k]||0),0)||1;const dif=COMP.reduce((a,[k])=>a+Math.abs(B[k].w-(+m[k]||0)/s),0);return{n,m,suma:s,coin:Math.max(0,1-dif/2)}});
+ const mejor=M.reduce((a,b)=>b.coin>a.coin?b:a,M[0]),apal=A.PAS?.length?(A.T>0?TA/A.T:Infinity):1;
+ return{B:COMP.map(([k])=>B[k]),M,mejor,apal,TA}}

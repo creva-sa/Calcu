@@ -1,7 +1,7 @@
 /* Análisis de cartera: lee el Excel de tenencias y muestra la composición por grupo y subgrupo */
 import { useState } from 'react';
 import { useCalcu, S, R, PUB, cambia, avisa } from '../lib/store.js';
-import { perfil, SECT, ORD_C, ORD_S, RV, SINC, clasif, analiza, leeArchivo, ejemplo, tcK } from '../lib/cartera.js';
+import { perfil, pfP, COMP, SECT, ORD_C, ORD_S, RV, SINC, clasif, analiza, leeArchivo, ejemplo, tcK } from '../lib/cartera.js';
 import { N, fija } from '../lib/util.js';
 import { Num } from '../components/Campos.jsx';
 import { Cab, BtnCopia, Seg } from '../components/Comunes.jsx';
@@ -15,18 +15,35 @@ function Leyenda({ L, sub, act }) {
   return <div className="scroll"><table className="lg"><thead><tr><th>Color</th><th>{sub ? 'Subgrupo' : 'Grupo'}</th><th>{act ? '% de los activos' : '% de la cartera'}</th>{sub && <th>% del grupo</th>}<th>Monto ARS</th><th>Monto USD</th><th>Tenencias</th></tr></thead>
     <tbody>{L.map(x => <tr key={x.n}><td><Sw c={x.col} /></td><th>{x.n}</th><td>{N(x.w * 100)}%</td>{sub && <td>{N(x.wg * 100)}%</td>}<td>{N(x.ars)}</td><td>{N(x.usd)}</td><td className="tk">{(x.t || x.subs.flatMap(s => s.t)).join(', ')}</td></tr>)}</tbody></table></div>;
 }
-/* Perfil de la cartera: conservadora, moderada o arriesgada, con su índice de 0 a 100 */
+/* Perfil de la cartera: se compara con carteras modelo editables y se indica cuánto coincide con cada una */
+const CC = { acc: 'q1', rf: 'q2', btc: 'q3', mac: 'q4', mcr: 'q5' };
+function ParamPerfil() {
+  const P = pfP(), guarda = f => cambia(() => { const n = structuredClone(pfP()); f(n); S.pf = n; });
+  const celda = (i, k) => <input type="number" min="0" max="100" step="1" inputMode="decimal" key={i + k + P.modelos[i][1][k]} defaultValue={P.modelos[i][1][k] || 0} aria-label={`${P.modelos[i][0]}: % de ${COMP.find(x => x[0] == k)[1]}`}
+    onBlur={e => { const v = Math.max(0, +e.target.value || 0); if (v != (P.modelos[i][1][k] || 0)) guarda(n => { n.modelos[i][1][k] = v; }); }} onKeyDown={e => e.key == 'Enter' && e.target.blur()} />;
+  const tx = (k, n, ej) => <label key={k}>{n}<input type="text" defaultValue={P[k]} key={k + P[k]} placeholder={ej} onBlur={e => e.target.value != P[k] && guarda(x => { x[k] = e.target.value; })} onKeyDown={e => e.key == 'Enter' && e.target.blur()} /></label>;
+  return <details className="pfpar"><summary>Parametrizar carteras modelo y activos</summary>
+    <div className="scroll"><table className="pfed"><thead><tr><th>Componente</th>{P.modelos.map(([n]) => <th key={n}>{n} (%)</th>)}</tr></thead>
+      <tbody>{COMP.map(([k, n]) => <tr key={k}><th><i className={'sw ' + CC[k]} />{n}</th>{P.modelos.map((_, i) => <td key={i} className="in">{celda(i, k)}</td>)}</tr>)}</tbody>
+      <tfoot><tr><th>Total</th>{P.modelos.map(([n, m]) => { const s = COMP.reduce((a, [k]) => a + (+m[k] || 0), 0); return <td key={n} className={s == 100 ? '' : 'mal'}>{N(s, 0)}%{s != 100 && ' (se reescala a 100%)'}</td>; })}</tr></tfoot></table></div>
+    <div className="pftx">{tx('btc', 'Tickers que cuentan como Bitcoin', 'BTC, IBIT')}{tx('mom', 'Tickers de momentum en acciones', 'por ejemplo: NVDA, PLTR')}{tx('momCr', 'Tickers de momentum en cripto (además de las cripto que no son Bitcoin)', 'por ejemplo: ETH, SOL')}</div>
+    <p className="nota">Acciones y ETF: acciones argentinas, CEDEAR y FCI de renta variable que no estén en las listas de arriba. Renta fija: liquidez, letras, bonos, ON, cauciones colocadoras y el resto de los FCI. Las criptomonedas que no son Bitcoin cuentan como momentum cripto. Los valores se guardan en este navegador.</p>
+    <button type="button" className="sec" onClick={() => cambia(() => delete S.pf)}>Volver a los valores iniciales</button>
+  </details>;
+}
 function Perfil({ A }) {
-  const P = perfil(A), CL = { c: 'pc', m: 'pm', a: 'pa' };
+  const P = perfil(A), m = P.mejor, baja = m.coin < .5;
   return <section className="hoja perfil"><h2>PERFIL DE LA CARTERA</h2>
-    <div className="pfcab"><div><span>La cartera es</span><b className={'pf' + P.per[0]}>{P.per}</b></div><div><span>Índice de riesgo</span><b>{N(P.ind, 0)}%</b></div>
+    <div className="pfcab"><div><span>Perfil más cercano</span><b className={'pf' + P.M.indexOf(m)}>{m.n}</b></div><div><span>Coincidencia</span><b>{N(m.coin * 100, 0)}%</b></div>
       {P.apal > 1 && <div><span>Apalancamiento</span><b>{isFinite(P.apal) ? N(P.apal, 2) + ' veces' : 'Patrimonio negativo'}</b></div>}</div>
-    <div className="pfreg" role="img" aria-label={`Índice de riesgo ${N(P.ind, 0)}% en una escala de 0 a 100`}><i style={{ left: P.ind + '%' }} /></div>
-    <div className="pfesc"><span>Conservadora<br /><small>0–33%</small></span><span>Moderada<br /><small>34–66%</small></span><span>Arriesgada<br /><small>67–100%</small></span></div>
-    <div className="pfbar" role="img" aria-label={P.B.map(b => b.n + ' ' + N(b.w * 100, 1) + '%').join(', ')}>{P.B.filter(b => b.w > 0).map(b => <span key={b.k} className={CL[b.k]} style={{ flexGrow: b.w }}>{b.w > .06 ? N(b.w * 100, 1) + '%' : ''}</span>)}</div>
-    <div className="scroll"><table><thead><tr><th>Nivel</th><th>% de los activos</th><th>Monto ARS</th><th>Tenencias</th></tr></thead>
-      <tbody>{P.B.map(b => <tr key={b.k}><th><i className={'sw ' + CL[b.k]} />{b.n}</th><td>{N(b.w * 100)}%</td><td>{N(b.ars)}</td><td className="tk">{b.t.join(', ') || '—'}</td></tr>)}</tbody></table></div>
-    <p className="nota">Cómo se calcula: cada activo se ubica en un nivel según su clase. Conservador: liquidez, letras y bonos en pesos, cauciones colocadoras y FCI money market o de renta fija en pesos. Moderado: bonos soberanos y subsoberanos, ON y otros FCI. Arriesgado: acciones, CEDEAR, criptomonedas y FCI de renta variable. El índice pondera 0, 50 y 100 por el peso de cada nivel{P.apal > 1 ? ` (${N(P.base, 0)}%) y se multiplica por el apalancamiento que generan los pasivos, con tope 100` : ''}. Hasta 33% es conservadora, de 34% a 66% moderada y desde 67% arriesgada. Es una referencia orientativa por tipo de activo; no reemplaza el perfil de inversor del cliente.</p>
+    {(baja || P.apal > 1) && <p className="nota">{baja && `La cartera no se parece mucho a ningún modelo: coincide en menos de la mitad con el más cercano. `}{P.apal > 1 && 'Los pasivos (caución tomadora, deudas) agregan riesgo: por cada peso propio hay ' + (isFinite(P.apal) ? N(P.apal, 2) : 'más de un') + ' pesos invertidos.'}</p>}
+    <div className="pfmod">{P.M.map((x, i) => <div key={x.n} className={x == m ? 'sel' : ''}><span>{x.n}</span><div className="pfm"><i className={'pf' + i} style={{ width: x.coin * 100 + '%' }} /></div><b>{N(x.coin * 100, 0)}%</b></div>)}</div>
+    <div className="pfbar" role="img" aria-label={'Composición: ' + P.B.filter(b => b.w > 0).map(b => b.n + ' ' + N(b.w * 100, 1) + '%').join(', ')}>{P.B.filter(b => b.w > 0).map(b => <span key={b.k} className={CC[b.k]} style={{ flexGrow: b.w }}>{b.w > .07 ? N(b.w * 100, 0) + '%' : ''}</span>)}</div>
+    <div className="scroll"><table className="pfcmp"><thead><tr><th>Componente</th><th>Cartera</th>{P.M.map(x => <th key={x.n} className={x == m ? 'sel' : ''}>{x.n}</th>)}</tr></thead>
+      <tbody>{P.B.map(b => <tr key={b.k}><th><i className={'sw ' + CC[b.k]} />{b.n}{b.t.length > 0 && <small className="pftk">{b.t.join(', ')}</small>}</th><td><b>{N(b.w * 100, 1)}%</b></td>{P.M.map(x => <td key={x.n} className={x == m ? 'sel' : ''}>{N((+x.m[b.k] || 0) / x.suma * 100, 0)}%</td>)}</tr>)}</tbody>
+      <tfoot><tr><th>Coincidencia</th><td />{P.M.map(x => <td key={x.n} className={x == m ? 'sel' : ''}><b>{N(x.coin * 100, 0)}%</b></td>)}<td /></tr></tfoot></table></div>
+    <p className="nota">Cómo se calcula: los activos (sin pasivos) se reparten en cinco componentes y se comparan con cada cartera modelo. Coincidencia = 100% menos la mitad de la suma de las diferencias entre la cartera y el modelo; 100% es una composición idéntica. El perfil es el modelo con mayor coincidencia. Es una referencia orientativa; no reemplaza el perfil de inversor del cliente.</p>
+    <ParamPerfil />
   </section>;
 }
 /* Reclasificación manual de una tenencia */
@@ -54,13 +71,12 @@ export default function Cartera() {
       <div className="kgrid"><div className="pila">
         <figure className="curva"><figcaption><h2>Composición por {M}</h2><p>{A.PAS.length ? 'Porcentaje de los activos valuados en pesos (sin pasivos).' : 'Porcentaje de la cartera valuada en pesos.'} Tocá una barra para ir a sus subgrupos.</p></figcaption>
           <Barras id="k_g" spec={{ titulo: 'Composición por ' + M, items: A.GA.map(g => ({ n: g.n, v: g.w, col: g.col, f: pct(g) })), xl: A.m == 'c' ? 'Clase de activo' : 'Sector', yl: A.PAS.length ? '% de los activos' : '% de la cartera', clic: x => document.getElementById('kg_' + A.GA.findIndex(g => g.n == x.n))?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
-          <Leyenda L={A.GA} act={A.PAS.length > 0} /></figure>
-        <Burbujas A={{ ...A, G: A.GA }} /></div>
+          <Leyenda L={A.GA} act={A.PAS.length > 0} /></figure></div>
         <section className="hoja"><h2>GRUPOS Y SUBGRUPOS</h2><div className="scroll"><table className="arbol"><thead><tr><th>Grupo / subgrupo</th><th>% cartera</th><th>% del grupo</th><th>Monto ARS</th><th>Monto USD</th></tr></thead>
           <tbody>{A.G.flatMap(g => [<tr className="gru" key={g.n}><th><Sw c={g.col} />{g.n}</th><td>{N(g.w * 100)}%</td><td>100,00%</td><td>{N(g.ars)}</td><td>{N(g.usd)}</td></tr>,
             ...g.subs.map(s => <tr key={g.n + '|' + s.n}><th className="sg">{s.n} <small>{s.t.join(', ')}</small></th><td>{N(s.w * 100)}%</td><td>{N(s.wg * 100)}%</td><td>{N(s.ars)}</td><td>{N(s.usd)}</td></tr>)])}</tbody>
           <tfoot><tr className="st"><th>Total</th><td>100,00%</td><td /><td>{N(A.T)}</td><td>{N(A.TU)}</td></tr></tfoot></table></div></section></div>
-      <Perfil A={A} />
+      <div className="kgrid kperf"><Burbujas A={{ ...A, G: A.GA }} /><Perfil A={A} /></div>
       <Riesgo A={A} />
       <h3>Subgrupos dentro de cada grupo</h3>
       <div className="kmul">{A.GA.map((g, i) => <figure className="curva" id={'kg_' + i} key={g.n}><figcaption><h2>{g.n} · {N(g.w * 100)}% {A.PAS.length ? 'de los activos' : 'de la cartera'}</h2><p>$ {N(g.ars)} · USD {N(g.usd)} · {g.subs.length} subgrupo{g.subs.length > 1 ? 's' : ''}</p></figcaption>
