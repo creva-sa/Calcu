@@ -106,6 +106,10 @@ const mep = await rava('DOLAR MEP').catch(e => ({ error: e.message }));
 const [nt, ix, mp] = await Promise.all([noticias().catch(e => ({ lista: [], fuentes: [['todas', e.message]] })),
   cotiza(INDICES, ([s, n, d, p], q) => ({ symbol: s, name: n, displaySymbol: d, country: p, source: 'Yahoo Finance', ...q })),
   cotiza(MATERIAS, ([s, n, u, f], q) => ({ symbol: s, name: n, unit: u, source: 'Yahoo Finance', ...q, price: q.price * f, prevClose: q.prevClose * f }))]);
+/* El S&P Merval de Yahoo suele venir desactualizado: se toma de Rava */
+try { const m = await rava('MERVAL'), i = ix.out.findIndex(x => x.symbol == '^MERV'); const hoy = Date.now();
+  const q = { symbol: '^MERV', name: 'S&P Merval', displaySymbol: 'MERV', country: 'AR', source: 'Rava', price: m.value, prevClose: m.prevClose, changePercent: m.changePercent, marketTime: hoy, tz: 'America/Argentina/Buenos_Aires', abre: i >= 0 ? ix.out[i].abre : null, cierra: i >= 0 ? ix.out[i].cierra : null };
+  if (i >= 0) ix.out[i] = q; else ix.out.splice(4, 0, q); console.log('Merval (Rava)', JSON.stringify(m)); } catch (e) { ix.err.push('Merval Rava: ' + e.message); }
 const ahora = new Date().toISOString();
 const sale = {
   generatedAt: ahora,
