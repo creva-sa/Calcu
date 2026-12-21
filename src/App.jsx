@@ -43,7 +43,7 @@ export default function App() {
   useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, CADA.precios), v = () => { if (!document.hidden) actualiza(); }; document.addEventListener('visibilitychange', v); return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); }; }, []);
   const V = VISTAS[r];
   /* Pestaña nueva del tablero: solo el tablero, sin el menú de Calcu */
-  if (SOLO) return <Tablero solo />;
+  if (SOLO) { document.documentElement.classList.add('tbsolo'); return <Tablero solo />; };
   return <>
     <header><a href="#inicio"><b>Calcu</b><span>La calculadora de CREVA</span></a>
       <nav id="nav" aria-label="Principal">{NAV.map(([k, n]) => <a key={k} href={'#' + k} aria-current={k == r ? 'page' : undefined}>{n}</a>)}</nav>

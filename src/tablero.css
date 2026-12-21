@@ -156,3 +156,8 @@
 .tbnl article.titila{animation:tbTit 1.2s ease-in-out 3}
 @media (prefers-reduced-motion:reduce){.desliza{animation:none}.tbnl article.titila{animation-duration:2.4s}}
 @media (max-width:900px){.tbvent{order:3;flex-basis:100%;overflow-x:auto}.tbvent>.tbtr{flex:none}}
+
+/* Pestaña nueva: sin barra de desplazamiento ni fondo claro detrás del tablero */
+html.tbsolo,html.tbsolo body{background:#0b1324;overflow:hidden;scrollbar-width:none}
+html.tbsolo::-webkit-scrollbar,html.tbsolo body::-webkit-scrollbar{display:none}
+@media (max-width:900px){html.tbsolo,html.tbsolo body{overflow:auto}}
