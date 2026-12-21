@@ -24,18 +24,18 @@ export default function Dolar() {
       <li><b>Bono y precios.</b> Elegí el bono (AL30 por defecto). Las cotizaciones en pesos y en dólares se completan solas con el mercado: punta vendedora del bono en pesos y punta compradora del bono en dólares. Podés escribir otro precio encima.</li>
       <li><b>Comisiones.</b> “Arancel compra” es la comisión del bróker al comprar el bono en pesos; “Arancel venta”, la de vender el bono en dólares. Escribí cada porcentaje por separado (por ejemplo, 0,5 para 0,50%). La venta tiene un arancel mínimo en pesos, que se puede bonificar con “SI”. El derecho de mercado se aplica a las dos patas.</li>
       <li><b>Dólar oficial.</b> “TDC VEND. BNA” pasa a pesos los gastos de la venta en dólares, igual que en la planilla.</li>
-      <li><b>Venta de dólares.</b> Con “Pesos a obtener (venta de USD)” la operación se invierte: se compra el bono en dólares y se vende en pesos. Cargá los pesos que necesitás y la calculadora indica cuántos dólares hay que entregar y el tipo de cambio de venta con gastos.</li>
+      <li><b>Venta de dólares.</b> Con “Dólares a vender (venta de USD)” la operación se invierte: se compra el bono en dólares y se vende en pesos. Cargá los dólares que querés vender y la calculadora indica los pesos que vas a recibir y el tipo de cambio de venta con gastos.</li>
       <li><b>Resultado.</b> “Tipo de cambio compra” es lo que te cuesta cada dólar con todos los gastos (pesos totales ÷ dólares obtenidos). En el resumen se compara con el oficial, la tarjeta, el blue, el MEP y el CCL.</li>
     </ol><p>Las celdas con fondo marfil se pueden modificar; si borrás una, vuelve el valor automático. “Volver a los valores de mercado” deshace todos los cambios. Lo que modifiques queda guardado en este navegador.</p></details>
     <div className="tres">
 {vende ? <>      <section className="hoja"><h2>VENTA DE DÓLAR MEP <small>({v.bono})</small></h2><table><tbody>
         <tr className="sub"><th colSpan="2">Compra bonos USD</th></tr>
-        {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.pxu, undefined, x => 'USD ' + N(x))}{fila('Precio', v.pu, undefined, x => 'USD ' + N(x, 4))}{fila('Costo parcial operación', v.U1, undefined, x => 'USD ' + N(x))}{fila('Arancel', v.U2, undefined, x => 'USD ' + N(x))}{fila('Rec. Derecho de mercado', v.U3, undefined, x => 'USD ' + N(x))}{fila('DÓLARES A ENTREGAR', v.UT, 'st', x => 'USD ' + N(x))}
+        {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.pxu, undefined, x => 'USD ' + N(x))}{fila('Precio', v.pu, undefined, x => 'USD ' + N(x, 4))}{fila('Costo parcial operación', v.U1, undefined, x => 'USD ' + N(x))}{fila('Arancel', v.U2, undefined, x => 'USD ' + N(x))}{fila('Rec. Derecho de mercado', v.U3, undefined, x => 'USD ' + N(x))}{fila('DÓLARES VENDIDOS (CON GASTOS)', v.UT, 'st', x => 'USD ' + N(x))}
         <tr className="sub"><th colSpan="2">Venta bonos $</th></tr>
         {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.px)}{fila('Precio', v.p)}{fila('Monto bruto ARS $', v.P1)}{fila('Arancel', v.P2)}{fila('Rec. Derecho de mercado', v.P3)}{fila('PESOS OBTENIDOS', v.PT, 'ver')}
         <tr className="sub"><th colSpan="2">Resultado</th></tr>
         {fila('TIPO DE CAMBIO VENTA', v.tc, 'ama')}
-      </tbody></table><p className="nota">* Precio cada 100 nominales. Se compra el bono en dólares a la punta vendedora y se vende en pesos a la punta compradora. Los gastos de la compra se cobran en dólares; los de la venta, en pesos (arancel con mínimo de $ {N(v.min, 0)}, bonificable). La cantidad de bonos se redondea hacia arriba para llegar a los pesos pedidos.</p></section></> : <>      <section className="hoja"><h2>DÓLAR MEP <small>({v.bono})</small></h2><table><tbody>
+      </tbody></table><p className="nota">* Precio cada 100 nominales. Se compra el bono en dólares a la punta vendedora y se vende en pesos a la punta compradora. Los gastos de la compra se cobran en dólares; los de la venta, en pesos (arancel con mínimo de $ {N(v.min, 0)}, bonificable). La cantidad de bonos se redondea hacia abajo para no superar los dólares a vender; lo que sobra queda en dólares.</p></section></> : <>      <section className="hoja"><h2>DÓLAR MEP <small>({v.bono})</small></h2><table><tbody>
         <tr className="sub"><th colSpan="2">Compra bonos $</th></tr>
         {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.px)}{fila('Precio', v.p8)}{fila('Costo parcial operación ARS $', v.D9)}{fila('Arancel', v.D10)}{fila('Rec. Derecho de mercado', v.D11)}{fila('COSTO OPERACIÓN COMPRA', v.D12, 'st')}
         <tr className="sub"><th colSpan="2">Venta bonos USD</th></tr>
@@ -45,10 +45,10 @@ export default function Dolar() {
       </tbody></table><p className="nota">* Precio cada 100 nominales. Como en la planilla, la venta en dólares suma dos líneas de arancel (la primera con mínimo de $ {N(v.min, 0)} y bonificable).</p></section></>}
 
       <section className="hoja"><h2>PARÁMETROS</h2><table><tbody>
-        <tr><th><label htmlFor="m_modo">Calcular a partir de</label></th><td className="in"><select id="m_modo" value={v.modo} onChange={e => pon('modo', e.target.value)}><option value="cant">Cantidad de bonos</option><option value="pesos">Pesos a invertir</option><option value="usd">Dólares a obtener (compra de USD)</option><option value="vender">Pesos a obtener (venta de USD)</option></select></td></tr>
+        <tr><th><label htmlFor="m_modo">Calcular a partir de</label></th><td className="in"><select id="m_modo" value={v.modo} onChange={e => pon('modo', e.target.value)}><option value="cant">Cantidad de bonos</option><option value="pesos">Pesos a invertir</option><option value="usd">Dólares a obtener (compra de USD)</option><option value="vender">Dólares a vender (venta de USD)</option></select></td></tr>
         {v.modo == 'cant' && <tr><th><label htmlFor="m_cant">CANTIDAD DE BONOS</label></th><td className="in"><Num id="m_cant" fmt="n" value={v.cant} onValue={x => pon('cant', x)} /></td></tr>}
         {v.modo == 'pesos' && <tr><th><label htmlFor="m_pesos">PESOS A INVERTIR</label></th><td className="in"><Num id="m_pesos" value={v.pesos} onValue={x => pon('pesos', x)} /></td></tr>}
-        {vende && <tr><th><label htmlFor="m_pobj">PESOS A OBTENER</label></th><td className="in"><Num id="m_pobj" value={v.obj} onValue={x => pon('pesosObj', x)} /></td></tr>}
+        {vende && <tr><th><label htmlFor="m_uv">DÓLARES A VENDER</label></th><td className="in"><Num id="m_uv" value={v.obj} onValue={x => pon('usdVender', x)} /></td></tr>}
         {v.modo == 'usd' && <tr><th><label htmlFor="m_usd">DÓLARES A OBTENER</label></th><td className="in"><Num id="m_usd" value={v.usd} onValue={x => pon('usd', x)} /></td></tr>}
         <tr><th><label htmlFor="m_bono">Bono</label></th><td className="in"><select id="m_bono" value={v.bono} onChange={e => cambia(() => { S.mep = { ...(S.mep || {}), bono: e.target.value }; delete S.mep.px; delete S.mep.pxu; delete S.mep.pxV; delete S.mep.pxuV; })}>{BONOS_MEP.map(t => <option key={t}>{t}</option>)}</select></td></tr>
         <tr><th><label htmlFor="m_px">COTIZACIÓN BONO $ <small>(c/100)</small></label></th><td className="in"><Num id="m_px" mod={S.mep?.[vende ? 'pxV' : 'px'] != null} value={v.px} onValue={x => pon(vende ? 'pxV' : 'px', x)} /></td></tr>
@@ -68,7 +68,7 @@ export default function Dolar() {
         <tr><th>TC BRUTO <small>(precio $ / precio USD)</small></th><td>{ars(v.bruto)}</td></tr>
         <tr className="ama"><th>TIPO DE CAMBIO VENTA <small>(con gastos)</small></th><td>{ars(v.tc)}</td></tr>
         <tr><th>Costo de la operación sobre el TC bruto</th><td>{pc(v.costo)}</td></tr>
-        <tr><th>Dólares a entregar</th><td>USD {N(v.UT)}</td></tr><tr><th>Pesos obtenidos</th><td>{ars(v.PT)}</td></tr></tbody></table> : <><table className="comp"><caption>Resumen</caption><tbody>
+        <tr><th>Dólares vendidos <small>(con gastos)</small></th><td>USD {N(v.UT)}</td></tr><tr><th>Pesos obtenidos</th><td>{ars(v.PT)}</td></tr></tbody></table> : <><table className="comp"><caption>Resumen</caption><tbody>
         <tr><th>TC BRUTO <small>(precio $ / precio USD)</small></th><td>{ars(v.G19)}</td></tr>
         <tr className="ama"><th>TIPO DE CAMBIO COMPRA <small>(con gastos)</small></th><td>{ars(v.D28)}</td></tr>
         <tr><th>TIPO DE CAMBIO VENTA</th><td>{ars(v.G23)}</td></tr>

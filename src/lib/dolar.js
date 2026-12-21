@@ -41,9 +41,10 @@ export function mep() {
 export function mepVenta() {
   const o = { ...mepDef(), ...(S.mep || {}) }, b = o.bono, a = q(b), d = q(b + 'D');
   if (S.mep?.ar != null) { if (S.mep.arC == null) o.arC = S.mep.ar; if (S.mep.arV == null) o.arV = S.mep.ar; }
-  const px = S.mep?.pxV ?? (pos(a.b) || pos(a.c) || 87240), pxu = S.mep?.pxuV ?? (pos(d.a) || pos(d.c) || 52.82), obj = S.mep?.pesosObj ?? 1e6;
+  const px = S.mep?.pxV ?? (pos(a.b) || pos(a.c) || 87240), pxu = S.mep?.pxuV ?? (pos(d.a) || pos(d.c) || 52.82), obj = S.mep?.usdVender ?? 1000;
   const p = px / 100, pu = pxu / 100;
-  const cant = Math.ceil(obj / (p * (1 - o.arV - o.dm)));
+  /* Con los dólares a vender se compran los bonos en USD (incluidos sus gastos); se redondea hacia abajo para no pasarse */
+  const cant = Math.floor(obj / (pu * (1 + o.arC + o.dm)));
   const U1 = cant * pu, U2 = U1 * o.arC, U3 = U1 * o.dm, UT = U1 + U2 + U3;
   const P1 = cant * p, P2 = o.bonif ? 0 : Math.max(o.min, P1 * o.arV), P3 = P1 * o.dm, PT = P1 - P2 - P3;
   const bruto = px / pxu, tc = PT / UT;
