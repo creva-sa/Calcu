@@ -86,14 +86,23 @@ async function cotiza(lista, f) {
   return { out, err };
 }
 
-/* ---------- Riesgo país en el día (Ámbito); si falla, la página usa el último cierre de ArgentinaDatos ---------- */
-async function riesgo() {
+/* ---------- Riesgo país y dólar MEP de Rava Bursátil (página pública de cada especie) ---------- */
+const num = s => parseFloat(String(s).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.'));
+async function rava(especie) {
+  const h = await (await trae('https://www.rava.com/perfil/' + encodeURIComponent(especie))).text();
+  const pre = h.match(/class="p2-price">([^<]+)</), va = h.match(/class="p2-var[^"]*">[\s\S]*?<span>([^<]+)<\/span>/), ti = h.match(/class="p2-time">[\s\S]*?<span>([^<]+)</), an = h.match(/<dt>Anterior<\/dt><dd>([^<]+)</);
+  if (!pre) throw Error('sin precio en la página');
+  const value = num(pre[1]), prevClose = an ? num(an[1]) : NaN;
+  return { value, changePercent: va ? num(va[1]) : (prevClose ? (value / prevClose - 1) * 100 : null), prevClose: isFinite(prevClose) ? prevClose : null, hora: ti ? ti[1].trim() : null, source: 'Rava' };
+}
+/* Respaldo del riesgo país: Ámbito */
+async function ambito() {
   const j = await (await trae('https://mercados.ambito.com//riesgopais/variacion')).json();
-  const n = s => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
-  return { value: n(j.ultimo), changePercent: n(j.variacion), date: j.fecha, source: 'Ámbito' };
+  return { value: num(j.ultimo), changePercent: num(j.variacion), hora: j.fecha, source: 'Ámbito' };
 }
 const prev = await trae(PUB).then(r => r.json()).catch(() => ({}));
-const rp = await riesgo().catch(e => ({ error: e.message }));
+const rp = await rava('RIESGO PAIS').catch(e => ambito().then(x => ({ ...x, aviso: 'Rava: ' + e.message })).catch(f => ({ error: 'Rava: ' + e.message + ' / Ámbito: ' + f.message })));
+const mep = await rava('DOLAR MEP').catch(e => ({ error: e.message }));
 const [nt, ix, mp] = await Promise.all([noticias().catch(e => ({ lista: [], fuentes: [['todas', e.message]] })),
   cotiza(INDICES, ([s, n, d, p], q) => ({ symbol: s, name: n, displaySymbol: d, country: p, source: 'Yahoo Finance', ...q })),
   cotiza(MATERIAS, ([s, n, u, f], q) => ({ symbol: s, name: n, unit: u, source: 'Yahoo Finance', ...q, price: q.price * f, prevClose: q.prevClose * f }))]);
@@ -104,11 +113,13 @@ const sale = {
   indices: ix.out.length ? { at: ahora, lista: ix.out } : prev.indices || { at: null, lista: [] },
   materias: mp.out.length ? { at: ahora, lista: mp.out } : prev.materias || { at: null, lista: [] },
   riesgo: rp.value ? { at: ahora, ...rp } : prev.riesgo || null,
-  estado: { riesgo: rp.error || 'ok', noticias: nt.fuentes, indices: ix.err, materias: mp.err },
+  mep: mep.value ? { at: ahora, ...mep } : prev.mep || null,
+  estado: { riesgo: rp.error || rp.aviso || 'ok', mep: mep.error || 'ok', noticias: nt.fuentes, indices: ix.err, materias: mp.err },
 };
 mkdirSync('public/datos', { recursive: true });
 writeFileSync('public/datos/tablero.json', JSON.stringify(sale));
 console.log('Noticias', nt.lista.length, JSON.stringify(nt.fuentes));
 console.log('Índices', ix.out.length, ix.err.join(' | '));
 console.log('Riesgo país', JSON.stringify(rp));
+console.log('Dólar MEP', JSON.stringify(mep));
 console.log('Materias primas', mp.out.length, mp.err.join(' | '));

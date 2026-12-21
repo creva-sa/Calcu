@@ -132,7 +132,7 @@ function Derecha() {
 /* Riesgo país: el dato del día (Ámbito, vía el proceso automático) o el último cierre (ArgentinaDatos) */
 function riesgo() {
   const h = T.rp || [], ant = h.length > 1 ? h[h.length - 1] : null, j = T.j?.riesgo;
-  if (j?.value && Date.now() - Date.parse(j.at) < 864e5) { const prev = isFinite(j.changePercent) ? j.value / (1 + j.changePercent / 100) : ant?.valor; return { v: j.value, d: j.value - prev, pc: j.changePercent, f: 'Ámbito · ' + hm(j.at), src: 'Ámbito' }; }
+  if (j?.value && Date.now() - Date.parse(j.at) < 864e5) { const prev = j.prevClose || (isFinite(j.changePercent) ? j.value / (1 + j.changePercent / 100) : ant?.valor); return { v: j.value, d: j.value - prev, pc: j.changePercent, f: (j.source || 'Rava') + ' · ' + (j.hora || hm(j.at)), src: j.source || 'Rava' }; }
   if (!ant) return null; const a2 = h[h.length - 2];
   return { v: ant.valor, d: a2 ? ant.valor - a2.valor : NaN, pc: a2 ? (ant.valor / a2.valor - 1) * 100 : NaN, f: 'Cierre ' + ant.fecha.slice(8, 10) + '/' + ant.fecha.slice(5, 7), src: 'ArgentinaDatos' };
 }
@@ -142,9 +142,10 @@ function Franja() {
   const ref = useRef(), pv = T.prevDol || {}, dol = D.dolx || {}, mov = d => ref.current?.scrollBy({ left: d * ref.current.clientWidth * .8, behavior: 'smooth' });
   const DL = [['blue', 'Dólar blue'], ['contadoconliqui', 'Dólar CCL'], ['mayorista', 'Dólar mayorista'], ['tarjeta', 'Dólar tarjeta'], ['oficial', 'Dólar oficial'], ['cripto', 'Dólar cripto']];
   const tarj = (k, n, x, c, pvv, f, src) => { const ch = pvv ? (x / pvv - 1) * 100 : NaN; return <div className="tbc" key={k}><span>{n}</span><b>{isFinite(x) ? '$ ' + N(x) : '–'}</b><em className={sg(ch)}>{isFinite(ch) ? (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '= ') + N(Math.abs(ch)) + '%' : ''}{isFinite(c) ? <> Compra $ {N(c)}</> : null}</em><small>Fte. {src} · Act. {hm(f)}</small></div>; };
-  const mep = dol.bolsa, ch = mep && pv.bolsa ? (mep.v / pv.bolsa.v - 1) * 100 : NaN, rp = riesgo(), MP = T.j?.materias?.lista || [];
+  const rv = T.j?.mep, rava = rv?.value && Date.now() - Date.parse(rv.at) < 864e5;
+  const mep = rava ? { v: rv.value, ant: rv.prevClose, f: rv.at } : dol.bolsa, ch = rava ? rv.changePercent : mep && pv.bolsa ? (mep.v / pv.bolsa.v - 1) * 100 : NaN, rp = riesgo(), MP = T.j?.materias?.lista || [];
   return <div className="tbf">
-    <div className="tbc tbmep"><span>Dólar MEP</span><b>{mep ? '$ ' + N(mep.v) : '–'}</b><em className={sg(ch)}>{isFinite(ch) ? (ch > 0 ? '▲ ' : '▼ ') + N(Math.abs(ch)) + '%' : ''}{mep ? <> Compra $ {N(mep.c)}</> : null}</em><small>Fte. DolarApi · Act. {hm(mep?.f)}</small></div>
+    <div className="tbc tbmep"><span>Dólar MEP</span><b>{mep ? '$ ' + N(mep.v) : '–'}</b><em className={sg(ch)}>{isFinite(ch) ? (ch > 0 ? '▲ ' : '▼ ') + N(Math.abs(ch)) + '%' : ''}{rava ? (rv.prevClose ? <> Anterior $ {N(rv.prevClose)}</> : null) : mep ? <> Compra $ {N(mep.c)}</> : null}</em><small>{rava ? 'Fte. Rava · Act. ' + (rv.hora || hm(rv.at)) : 'Fte. DolarApi · Act. ' + hm(mep?.f)}</small></div>
     <button type="button" className="tbfb" aria-label="Ver cotizaciones anteriores" onClick={() => mov(-1)}>‹</button>
     <div className="tbtr" ref={ref}>
       {DL.map(([k, n]) => dol[k] ? tarj(k, n, dol[k].v, dol[k].c, pv[k]?.v, dol[k].f, 'DolarApi') : null)}
