@@ -1,4 +1,4 @@
-/* Tablero de Datos de Creva, hecho dentro de Calcu (reemplaza al de Netlify) */
+/* Tablero de Datos de Creva, hecho dentro de Calcu */
 import { useEffect, useRef, useState } from 'react';
 import { useCalcu, S, D, cambia } from '../lib/store.js';
 import { catalogo } from '../lib/mercado.js';
