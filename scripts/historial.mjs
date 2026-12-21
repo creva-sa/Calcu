@@ -63,12 +63,12 @@ async function main() {
   }));
   /* Cripto en dólares, sobre el mismo calendario */
   for (const [t, par] of [['BTC', 'BTCUSDT'], ['ETH', 'ETHUSDT']]) try {
-    const j = await trae(`https://data-api.binance.vision/api/v3/klines?symbol=${par}&interval=1d&limit=1000`); pone(t, j.map(x => [new Date(x[0]).toISOString().slice(0, 10), +x[4]]));
+    const v = f => trae(`https://data-api.binance.vision/api/v3/klines?symbol=${par}&interval=1d&limit=1000&startTime=${f}`), t0 = Date.parse(cal[0]), j = [...await v(t0), ...await v(t0 + 1000 * 864e5)]; pone(t, j.map(x => [new Date(x[0]).toISOString().slice(0, 10), +x[4]]));
   } catch (e) { est.error.push(t + ': ' + e.message); }
   /* Lo que data912 no tiene (ON, letras, algunos CEDEAR y bonos): Calcu guarda el cierre en dólares de cada día y lo usa cuando junta MIN_PROPIO ruedas */
   let pr = {}; try { pr = JSON.parse(readFileSync(DIR + '/propio.json')); } catch { /* primera vez */ }
   /* Solo se guarda si el panel es de la última rueda del calendario o de una posterior */
-  const dia = new Date(Date.now() - 3 * 36e5), hoy = dia.toISOString().slice(0, 10), habil = dia.getUTCDay() % 6 > 0 && dia.getUTCHours() >= 17, guarda = (t, v) => { (pr[t] ??= {})[hoy] = +v.toPrecision(6); };
+  const dia = new Date(Date.now() - 3 * 36e5), hoy = dia.toISOString().slice(0, 10), fer = await trae('https://api.argentinadatos.com/v1/feriados/' + hoy.slice(0, 4)).catch(() => []), habil = !fer.some(x => x.fecha == hoy) && dia.getUTCDay() % 6 > 0 && dia.getUTCHours() >= 17, guarda = (t, v) => { (pr[t] ??= {})[hoy] = +v.toPrecision(6); };
   let nuevos = 0; const falta = new Set(est.sinHistorial);
   if (habil) {
     for (const x of L.on) if (/D$/.test(x.symbol) && x.v > 0) { guarda(x.symbol.slice(0, -1) + 'O', x.c); nuevos++; }

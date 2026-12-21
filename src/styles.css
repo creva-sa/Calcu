@@ -283,10 +283,10 @@ main.vtab{padding:0;display:flex;flex-direction:column}
 /* Riesgo de la cartera */
 .rlab{font-size:13px;color:var(--t2);margin-bottom:3px}
 .rdos{margin-bottom:18px}.rsep{margin:18px 0}
-.rt thead th{text-align:right}.rt thead th:first-child,.rt thead th.iz{text-align:left!important}.rt thead th:nth-child(2){text-align:right}
+.rt.lg thead th,.rt.lg thead th:last-child{text-align:right}.rt.lg thead th:first-child,.rt.lg thead th.iz{text-align:left}
 .rt.lg td:first-child{text-align:right;width:auto}.rt small{color:var(--t2);display:block}
 .rt td.in{padding:0}.rt td.in input{min-width:90px;height:32px;border:0;background:none;font:13px Arial,Helvetica,sans-serif;text-align:right}
-.rbar i{display:inline-block;height:10px;background:var(--k1);border-radius:0 3px 3px 0;margin-right:8px;vertical-align:0}
+.rapo i{display:inline-block;height:10px;background:var(--k1);border-radius:0 3px 3px 0;margin-right:8px;vertical-align:0}
 .curva>.bctl{padding:10px 14px 0;margin:0}.rin{margin:12px 14px}.curva .scroll{margin:0 14px}
 .kc .ab1{fill:var(--k1);opacity:.16}.kc .ab2{fill:var(--k1);opacity:.3}.kc .ab3{fill:none;stroke:var(--k1);stroke-width:2}.kc .abm{stroke:var(--t);stroke-width:1.5;stroke-dasharray:5 4}.kc .abx{stroke:var(--t2)}.kc .abp{fill:var(--k1);stroke:var(--p);stroke-width:2}
 .sw.ab1{background:var(--k1);opacity:.25;margin:0}.sw.ab2{background:var(--k1);opacity:.5;margin:0}.sw.ab3{background:var(--k1);height:3px;margin:0}

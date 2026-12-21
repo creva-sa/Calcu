@@ -16,3 +16,7 @@ Cada cambio que se sube a `main` se publica solo en GitHub Pages (ver `.github/w
 ## Publicación
 
 Cada cambio que se sube a `main` se publica solo en GitHub Pages (ver `.github/workflows/publicar.yml`): https://creva-sa.github.io/Calcu/
+
+## Historial de precios (análisis de riesgo)
+
+`.github/workflows/historial.yml` corre cada día hábil a las 20:20 (hora argentina), arma el historial con `scripts/historial.mjs` y lo guarda en la rama `datos`. No borrar esa rama: `propio.json` contiene los precios que Calcu junta por su cuenta. Cada publicación copia `historial.json` a `datos/`. Los cálculos están en `src/lib/riesgo.js`.

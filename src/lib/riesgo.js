@@ -30,7 +30,7 @@ export function factor(p) {
 }
 export const FACT = { usd: 'Dólares', pesos: 'Pesos, letras y fondos en pesos', sob: 'Bonos soberanos', soc: 'BOPREAL y bonos AO y AN', sub: 'Bonos subsoberanos', on: 'Obligaciones negociables', acc: 'Acciones argentinas', ced: 'CEDEAR', cri: 'Criptomonedas' };
 export const BETA_ON = .3, BETA_SUB = .5;
-const EQ = { IBIT: 'BTC', FBTC: 'BTC', BITO: 'BTC', ETHA: 'ETH', ETHE: 'ETH' };
+const EQ = { IBIT: 'BTC', FBTC: 'BTC', BITO: 'BTC', ETHA: 'ETH', ETHE: 'ETH', DIS: 'DISN' };
 const desv = a => { const v = a.filter(x => x != null), m = media(v); return Math.sqrt(v.reduce((q, x) => q + (x - m) ** 2, 0) / Math.max(1, v.length - 1)); };
 /* Rendimientos diarios de un índice; donde falta el dato devuelve null y el próximo dato acumula el movimiento */
 const rend = a => { const r = Array(a.length).fill(null); let u = null; for (let i = 0; i < a.length; i++) if (a[i] != null) { if (u != null) r[i] = a[i] / a[u] - 1; u = i; } else if (u != null) r[i] = 0; return r; };
@@ -44,18 +44,19 @@ export function series(P, d, desde) {
   /* Acción o CEDEAR sin historial: promedio de los activos del mismo rubro, llevado a la volatilidad típica de uno solo */
   const pares = (p, k) => {
     if (k != 'ced' && k != 'acc' || p.c.clase == 'FCI' || p.c.sector == 'Índices y ETF') return null;
-    const loc = p.c.clase == 'Acciones argentinas', L = Object.keys(SECT).filter(t => s[t] && ARG.includes(t) == loc && SECT[t][0] == p.c.sector), l = L.filter(t => SECT[t][1] == p.c.sub), u = l.length > 1 ? l : L; if (u.length < 2) return null;
-    const rs = u.map(R), m = prom(rs), e = media(rs.map(desv)) / desv(m), n = l.length > 1 ? p.c.sub : p.c.sector; return { r: por(m, e), n: `promedio de ${u.length} ${loc ? 'acciones' : 'CEDEAR'} de ${n}` };
+    const loc = p.c.clase == 'Acciones argentinas', Z0 = Object.keys(SECT).filter(t => s[t] && ARG.includes(t) == loc && !['Índices y ETF', 'Criptomonedas'].includes(SECT[t][0])), L = Z0.filter(t => SECT[t][0] == p.c.sector), l = L.filter(t => SECT[t][1] == p.c.sub), u = l.length > 1 ? l : L.length > 1 ? L : Z0; if (u.length < 2) return null;
+    const rs = u.map(R), m = prom(rs), e = media(rs.map(desv)) / desv(m), n = u == l ? 'de ' + p.c.sub : u == L ? 'de ' + p.c.sector : 'de todos los rubros'; return { r: por(m, e), n: `promedio de ${u.length} ${loc ? 'acciones' : 'CEDEAR'} ${n}` };
   };
   return P.map(p => {
     const t = p.t.toUpperCase().replace(/\s+/g, ''), k = factor(p);
     if (k == USD) return { r: cero, propio: 1, fte: NOM.usd };
-    const c = p.c.clase == 'Liquidez' || p.c.clase == 'FCI' ? null : [t, t.replace(/[DC]$/, ''), t.replace(/[DC]$/, 'O')].find(x => s[x]) || (EQ[t] && s[EQ[t]] ? EQ[t] : null);
+    if (p.c.clase == 'Liquidez') return { r: base.pesos, propio: 1, fte: 'Variación del dólar MEP' };
+    const c = p.c.clase == 'FCI' ? null : [t, t.replace(/[DC]$/, ''), t.replace(/[DC]$/, 'O')].find(x => s[x]) || (EQ[t] && s[EQ[t]] ? EQ[t] : null);
     const q = pares(p, k), sus = q ? q.r : base[k], ns = q ? q.n : NOM[k];
     if (!sus.some(x => x)) throw Error('No hay historial para estimar ' + p.t);
     if (!c) return { r: sus, propio: 0, fte: 'Sustituto: ' + ns };
     const r = R(c), v = r.slice(desde), prop = v.filter(x => x != null).length / v.length;
-    return { r: r.map((x, i) => x ?? sus[i]), propio: prop, fte: prop > .98 ? c == EQ[t] ? 'Historial de ' + (c == 'BTC' ? 'Bitcoin' : 'Ethereum') : 'Historial propio' : `Historial propio ${Math.round(prop * 100)}%; resto, ${ns}` };
+    return { r: r.map((x, i) => x ?? sus[i]), propio: prop, fte: prop > .98 ? { BTC: 'Historial de Bitcoin', ETH: 'Historial de Ethereum' }[c] || 'Historial propio' : `Historial propio ${Math.round(prop * 100)}%; resto, ${ns}` };
   });
 }
 
@@ -68,7 +69,8 @@ export const ventanas = (r, h) => { const o = []; for (let i = h; i <= r.length;
 export function mide(P, d, { conf, h, anios }) {
   const n = d.f.length, desde = Math.max(1, n - anios * 252), T = P.reduce((a, p) => a + p.usd, 0), w = P.map(p => p.usd / T), X = series(P, d, desde), R = X.map(x => x.r.slice(desde));
   const rp = R[0].map((_, i) => R.reduce((a, r, j) => a + w[j] * r[i], 0)), m = media(rp), va = rp.reduce((a, x) => a + (x - m) ** 2, 0) / (rp.length - 1), sd = Math.sqrt(va), [z, fi] = Z[conf];
-  const hist = cola(ventanas(rp, h), conf), par = { var: z * sd * Math.sqrt(h), cvar: fi / (1 - conf) * sd * Math.sqrt(h) };
+  /* Sin la tendencia del período: una suba fuerte y larga haría parecer chico el riesgo a varias ruedas */
+  const hist = cola(ventanas(rp.map(x => x - m), h), conf), par = { var: z * sd * Math.sqrt(h), cvar: fi / (1 - conf) * sd * Math.sqrt(h) };
   let v = 1, pico = 1, mdd = 0, mi = 0, pi = 0, pk = 0; rp.forEach((x, i) => { v *= 1 + x; if (v > pico) { pico = v; pk = i; } const q = v / pico - 1; if (q < mdd) { mdd = q; mi = i; pi = pk; } });
   const act = P.map((p, j) => { const mj = media(R[j]), cov = R[j].reduce((a, x, i) => a + (x - mj) * (rp[i] - m), 0) / (rp.length - 1), vj = R[j].reduce((a, x) => a + (x - mj) ** 2, 0) / (rp.length - 1); return { t: p.t, w: w[j], usd: p.usd, vol: Math.sqrt(vj * 252), ap: va > 1e-18 ? w[j] * cov / va : 0, propio: X[j].propio, fte: X[j].fte }; }).sort((a, b) => b.ap - a.ap);
   const vi = act.reduce((a, x) => a + Math.abs(x.w) * x.vol, 0), vol = sd * Math.sqrt(252);
