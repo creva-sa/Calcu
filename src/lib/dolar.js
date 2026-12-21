@@ -35,3 +35,17 @@ export function mep() {
   const D25 = D12 + D23, D26 = D18, D28 = D25 / D26, G19 = o.px / o.pxu, G23 = G19 * o.fv;
   return { ...o, cant, p8, p17, D9, D10, D11, D12, D18, D19, D20, D21, D23, D25, D26, D28, G19, G23, tarjeta: o.bna * (1 + o.recargo), costo: D28 / G19 - 1 };
 }
+
+/* Venta de dólares MEP: compra del bono en dólares (punta vendedora) y venta en pesos (punta compradora).
+   Los gastos de la pata en dólares se cobran en dólares y los de la pata en pesos, en pesos. */
+export function mepVenta() {
+  const o = { ...mepDef(), ...(S.mep || {}) }, b = o.bono, a = q(b), d = q(b + 'D');
+  if (S.mep?.ar != null) { if (S.mep.arC == null) o.arC = S.mep.ar; if (S.mep.arV == null) o.arV = S.mep.ar; }
+  const px = S.mep?.pxV ?? (pos(a.b) || pos(a.c) || 87240), pxu = S.mep?.pxuV ?? (pos(d.a) || pos(d.c) || 52.82), obj = S.mep?.pesosObj ?? 1e6;
+  const p = px / 100, pu = pxu / 100;
+  const cant = Math.ceil(obj / (p * (1 - o.arV - o.dm)));
+  const U1 = cant * pu, U2 = U1 * o.arC, U3 = U1 * o.dm, UT = U1 + U2 + U3;
+  const P1 = cant * p, P2 = o.bonif ? 0 : Math.max(o.min, P1 * o.arV), P3 = P1 * o.dm, PT = P1 - P2 - P3;
+  const bruto = px / pxu, tc = PT / UT;
+  return { ...o, px, pxu, obj, cant, p, pu, U1, U2, U3, UT, P1, P2, P3, PT, bruto, tc, costo: 1 - tc / bruto, tarjeta: o.bna * (1 + o.recargo) };
+}
