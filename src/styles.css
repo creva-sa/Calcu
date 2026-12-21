@@ -220,3 +220,18 @@ td.in select{width:100%;height:36px;border:0;background:none;color:inherit;font:
 @media(max-width:1100px){.indice{display:block}}
 @media(max-width:700px){.indice a{grid-template-columns:minmax(0,1fr)}}
 .indice{border-bottom:0;padding-bottom:10px;margin-bottom:26px}
+
+/* Inicio: listado alineado a la izquierda, descripción en un renglón */
+.indice{max-width:1240px;margin:8px 0 22px}
+.indice a{grid-template-columns:240px minmax(0,1fr)}
+@media(min-width:1000px){.indice a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* Pestaña para ocultar el panel de mercado */
+.panelcab{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--b1);margin-bottom:14px}
+.panelcab .sello,.panelcab p{margin:0;padding:6px 0}
+.pest{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;background:var(--b1);color:var(--b1t);border:0;border-radius:6px 6px 0 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pest svg{transition:transform .2s}.pest[aria-expanded=true] svg{transform:rotate(180deg)}
+.pest:hover{filter:brightness(1.15)}.pest:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+
+/* Tamaño de letra elegido en Configuración */
+html[data-letra="1"] body{zoom:1.12}
+html[data-letra="2"] body{zoom:1.25}

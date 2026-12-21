@@ -23,6 +23,7 @@ function Config({ dlg }) {
   const [seg, setSeg] = useState(0);
   return <dialog ref={dlg} aria-labelledby="dt" onClose={() => setSeg(0)}><form method="dialog"><h2 id="dt">Configuración</h2>
     <fieldset><legend>Modo</legend>{[['claro', 'Claro'], ['sepia', 'Sepia'], ['oscuro', 'Oscuro']].map(([v, n]) => <label key={v}><input type="radio" name="tema" value={v} checked={S.tema == v} onChange={() => cambia(() => S.tema = v)} />{n}</label>)}</fieldset>
+    <fieldset><legend>Tamaño de letra</legend>{[['0', 'Normal'], ['1', 'Grande'], ['2', 'Muy grande']].map(([v, n]) => <label key={v}><input type="radio" name="letra" value={v} checked={String(S.letra || 0) == v} onChange={() => cambia(() => S.letra = +v)} />{n}</label>)}</fieldset>
     <label>Dólar de referencia<select id="s_casa" value={S.casa} onChange={e => cambia(() => { S.casa = e.target.value; delete S.tc; })}><option value="bolsa">MEP (bolsa)</option><option value="contadoconliqui">Contado con liquidación</option><option value="oficial">Oficial minorista</option><option value="mayorista">Mayorista</option></select></label>
     <label>Precio de mercado a usar<select id="s_base" value={S.base} onChange={e => cambia(() => S.base = e.target.value)}><option value="c">Último operado</option><option value="a">Punta vendedora</option><option value="b">Punta compradora</option></select></label>
     <div className="acc"><button type="button" className="b2" onClick={() => { if (seg == 1) { reinicia(); setSeg(2); } else setSeg(1); }}>{['Restablecer todo', 'Confirmar: borra fórmulas, valores e instrumentos propios', 'Listo, valores originales'][seg]}</button><button className="b1">Cerrar</button></div>
@@ -32,7 +33,7 @@ export default function App() {
   useCalcu(); const [r, setR] = useState(ruta()), dlg = useRef();
   useEffect(() => { const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); }, [r]);
   useEffect(() => { const f = () => { setR(ruta()); const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); else scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  useEffect(() => { document.documentElement.dataset.tema = S.tema; });
+  useEffect(() => { document.documentElement.dataset.tema = S.tema; document.documentElement.dataset.letra = S.letra || 0; });
   useEffect(() => { document.title = r == 'inicio' ? 'Calcu' : 'Calcu · ' + MENU.flatMap(x => x[1]).find(x => x[0] == r)[1]; }, [r]);
   useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, 3e5); return () => clearInterval(i); }, []);
   const V = VISTAS[r];
