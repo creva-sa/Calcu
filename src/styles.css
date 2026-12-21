@@ -292,3 +292,4 @@ main.vtab{padding:0;display:flex;flex-direction:column}
 .tctl button:hover{color:#fff;border-color:#8aa0c2}
 .tctl .rbtn.on{background:#64c72b;border-color:#64c72b;color:#0f1622}
 .tctl button:focus-visible{outline:2px solid #64c72b;outline-offset:2px}
+.tctl{top:19px;gap:5px}.tctl button,.tctl .rbtn{width:20px;height:20px}.tctl svg{width:12px;height:12px}
