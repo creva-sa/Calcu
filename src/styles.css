@@ -235,3 +235,10 @@ td.in select{width:100%;height:36px;border:0;background:none;color:inherit;font:
 /* Tamaño de letra elegido en Configuración */
 html[data-letra="1"] body{zoom:1.12}
 html[data-letra="2"] body{zoom:1.25}
+
+/* Inicio: líneas del listado a todo el ancho y barra del panel de mercado al pie de la página */
+.indice{max-width:none}
+#root{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1 0 auto}
+main.vini{display:flex;flex-direction:column;padding-bottom:18px}
+main.vini .panelcab{margin-top:auto}
