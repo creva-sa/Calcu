@@ -11,7 +11,6 @@ import Instrumento from './views/Instrumento.jsx';
 import Cartera from './views/Cartera.jsx';
 import Fuentes from './views/Fuentes.jsx';
 import Tablero from './views/Tablero.jsx';
-import Radio from './components/Radio.jsx';
 
 const VISTAS = { inicio: Inicio, cauciones: Cauciones, letras: Letras, dolar: Dolar, fci: Fci, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes, tablero: Tablero };
 /* Secciones que ahora viven dentro de otra: el enlace viejo abre la sección y baja hasta ese apartado */
@@ -36,7 +35,6 @@ export default function App() {
   useCalcu(); const [r, setR] = useState(ruta()), dlg = useRef();
   const prev = useRef(r == 'tablero' ? 'inicio' : r);
   useEffect(() => { if (r != 'tablero') prev.current = r; }, [r]);
-  const completa = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen?.(); else (d.querySelector('.tablero') || d.documentElement).requestFullscreen?.().catch(() => {}); };
   useEffect(() => { const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); }, [r]);
   useEffect(() => { const f = () => { setR(ruta()); const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); else scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.dataset.tema = S.tema; document.documentElement.dataset.letra = S.letra || 0; });
@@ -50,8 +48,7 @@ export default function App() {
       <nav id="nav" aria-label="Principal">{NAV.map(([k, n]) => <a key={k} href={'#' + k} aria-current={k == r ? 'page' : undefined}>{n}</a>)}</nav>
       <div className="hder"><div className="hbtn">
       <a id="btab" href={r == 'tablero' ? '#' + prev.current : '#tablero'} aria-current={r == 'tablero' ? 'page' : undefined} title={r == 'tablero' ? 'Volver a la sección anterior' : 'Abrir el Tablero de Datos'}>Tablero de Datos</a>
-      <button id="pcomp" type="button" aria-label="Pantalla completa" title="Pantalla completa" onClick={completa}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
       <button id="cfg" aria-haspopup="dialog" aria-label="Configuración" title="Configuración" onClick={() => dlg.current.showModal()}><svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={TUERCA} /></svg></button></div>
-      <Radio /></div></header>
+      </div></header>
     <main className={r == "inicio" ? "vini" : r == "tablero" ? "vtab" : undefined}><V key={r} /></main><Config dlg={dlg} /></>;
 }
