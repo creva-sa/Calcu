@@ -10,8 +10,9 @@ import Fci from './views/Fci.jsx';
 import Instrumento from './views/Instrumento.jsx';
 import Cartera from './views/Cartera.jsx';
 import Fuentes from './views/Fuentes.jsx';
+import Tablero from './views/Tablero.jsx';
 
-const VISTAS = { inicio: Inicio, cauciones: Cauciones, letras: Letras, dolar: Dolar, fci: Fci, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes };
+const VISTAS = { inicio: Inicio, cauciones: Cauciones, letras: Letras, dolar: Dolar, fci: Fci, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes, tablero: Tablero };
 /* Secciones que ahora viven dentro de otra: el enlace viejo abre la sección y baja hasta ese apartado */
 const ALIAS = { precios: 'fuentes', comparativa: 'cauciones', conversion: 'letras' };
 const ruta = () => { const r = location.hash.slice(1), v = ALIAS[r] || r; return Object.hasOwn(VISTAS, v) ? v : 'inicio'; };
@@ -34,12 +35,13 @@ export default function App() {
   useEffect(() => { const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); }, [r]);
   useEffect(() => { const f = () => { setR(ruta()); const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); else scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.dataset.tema = S.tema; document.documentElement.dataset.letra = S.letra || 0; });
-  useEffect(() => { document.title = r == 'inicio' ? 'Calcu' : 'Calcu · ' + MENU.flatMap(x => x[1]).find(x => x[0] == r)[1]; }, [r]);
+  useEffect(() => { document.title = r == 'inicio' ? 'Calcu' : 'Calcu · ' + (MENU.flatMap(x => x[1]).find(x => x[0] == r)?.[1] || 'Tablero de Datos'); }, [r]);
   useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, CADA.precios), v = () => { if (!document.hidden) actualiza(); }; document.addEventListener('visibilitychange', v); return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); }; }, []);
   const V = VISTAS[r];
   return <>
     <header><a href="#inicio"><b>Calcu</b><span>La calculadora de CREVA</span></a>
       <nav id="nav" aria-label="Principal">{NAV.map(([k, n]) => <a key={k} href={'#' + k} aria-current={k == r ? 'page' : undefined}>{n}</a>)}</nav>
+      <a id="btab" href="#tablero" aria-current={r == "tablero" ? "page" : undefined}>Tablero de Datos</a>
       <button id="cfg" aria-haspopup="dialog" aria-label="Configuración" title="Configuración" onClick={() => dlg.current.showModal()}><svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={TUERCA} /></svg></button></header>
-    <main className={r == "inicio" ? "vini" : undefined}><V key={r} /></main><Config dlg={dlg} /></>;
+    <main className={r == "inicio" ? "vini" : r == "tablero" ? "vtab" : undefined}><V key={r} /></main><Config dlg={dlg} /></>;
 }
