@@ -278,3 +278,5 @@ main.vtab{padding:0;display:flex;flex-direction:column}
 .tvolver{position:absolute;left:256px;top:16px;z-index:5;display:inline-flex;align-items:center;gap:4px;padding:5px 9px;background:#64c72b;color:#0f1622;font:700 12px/1 Arial,sans-serif;border-radius:4px;text-decoration:none;box-shadow:0 2px 6px #0005}
 .tvolver:hover{filter:brightness(1.1)}.tvolver:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tablero:fullscreen{min-height:100vh}
+.rbtn{width:42px;justify-content:center;padding:0;border-radius:4px;min-height:30px}
+.rplayer{position:fixed;left:-10000px;top:0;width:320px;height:150px;border:0;opacity:0;pointer-events:none}
