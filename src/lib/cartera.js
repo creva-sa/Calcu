@@ -27,6 +27,22 @@ export const ORD_S=['Tecnología','Entretenimiento','Comunicaciones','Consumo di
 export const SINC='Sin clasificar';
 export const nrm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 /* Clasificación automática de una tenencia: {clase, sector, sub, emisor} */
+/* Sector a partir de la descripción del activo, para tickers que no están en las listas internas */
+const KW=[[/agro|agri|ganad|semilla|fertiliz|cereal|granos|tambo|campo/,'Agro','Agronegocios'],
+[/banco|bank|bancorp|banc|financ|credit|prestamo|seguro|insurance|asset manag|invest|capital markets|payment|pagos|visa|mastercard|paypal|fintech/,'Financiero',d=>/seguro|insurance/.test(d)?'Seguros':/payment|pagos|visa|mastercard|paypal|fintech/.test(d)?'Pagos y fintech':/banco|bank|banc/.test(d)?'Bancos':'Servicios financieros'],
+[/petrol|oil|\bgas\b|gas natural|energ|ypf|pampa|vista|tgs|tgn|electric|edenor|edesur|power|hidro|central|solar|renovab|renewab|nuclear|uranium|uranio/,'Energía',d=>/solar|renovab|renewab/.test(d)?'Renovables':/electric|edenor|edesur|power|hidro|central|nuclear|uranium|uranio/.test(d)?'Electricidad':'Petróleo y gas'],
+[/mining|minera|mineria|gold|\boro\b|silver|\bplata\b|lithium|litio|copper|cobre|steel|acero|alumin|ternium|cement|cemento|quimic|chemical|paper|papel|materials/,'Materiales',d=>/gold|\boro\b|silver|\bplata\b|lithium|litio|copper|cobre|mining|minera|mineria/.test(d)?'Minería':/steel|acero|alumin|ternium/.test(d)?'Siderurgia y aluminio':/cement|cemento/.test(d)?'Construcción':'Químicos y otros materiales'],
+[/pharma|farma|health|salud|medic|biotec|\bbio|labs?\b|laborator|therap|genetic|hospital|clinic/,'Salud',d=>/pharma|farma|laborator|labs?\b/.test(d)?'Laboratorios':/biotec|\bbio|genetic|therap/.test(d)?'Biotecnología':'Servicios de salud'],
+[/semicond|chip|software|tech|tecnolog|micro|digital|cloud|data|computer|electron|internet|online|cyber|systems|sistemas/,'Tecnología',d=>/semicond|chip/.test(d)?'Semiconductores':/software|cloud|data|cyber|sistemas|systems/.test(d)?'Software':/internet|online|digital/.test(d)?'Internet y publicidad digital':'Hardware y dispositivos'],
+[/telecom|comunicac|telefon|wireless|cablevision|media|television|broadcast/,'Comunicaciones',d=>/media|television|broadcast/.test(d)?'Medios':'Telecomunicaciones'],
+[/real estate|inmobil|reit|propert|irsa|desarroll/,'Inmobiliario','Inmobiliario'],
+[/food|aliment|bebida|beverage|drink|coca|pepsi|tabac|tobacco|molino|ledesma|azucar|supermerc|grocery|consumer staples|household|higiene/,'Consumo masivo',d=>/tabac|tobacco/.test(d)?'Tabaco':/supermerc|grocery/.test(d)?'Supermercados':/household|higiene/.test(d)?'Cuidado personal y hogar':'Alimentos y bebidas'],
+[/retail|store|tienda|auto|motor|vehic|hotel|restaurant|travel|viaje|airline|aerolin|apparel|ropa|calzado|fashion|luxury|entertain|game|juego|leisure|ecommerce|comercio/,'Consumo discrecional',d=>/auto|motor|vehic/.test(d)?'Automotriz':/hotel|restaurant|travel|viaje|airline|aerolin|leisure/.test(d)?'Turismo y viajes':/entertain|game|juego/.test(d)?'Entretenimiento':'Comercio minorista'],
+[/industr|aerospace|aeroespac|defense|defensa|machin|maquinar|construc|engineer|ingenier|transport|logist|rail|ferro|shipping|naviera|metalurg/,'Industria',d=>/aerospace|aeroespac|defense|defensa/.test(d)?'Aeroespacial y defensa':/transport|logist|rail|ferro|shipping|naviera/.test(d)?'Transporte y logística':/construc|engineer|ingenier/.test(d)?'Construcción e ingeniería':'Bienes industriales'],
+[/\betf\b|index|indice|s&p|nasdaq|msci|ishares|spdr|vanguard/,'Índices y ETF','ETF de índices']];
+const kwSect=d=>{for(const[r,s,u]of KW)if(r.test(d))return[s,typeof u=='function'?u(d):u];return null};
+/* Nombre del emisor tomado de la descripción (lo que está antes de "ON", "Clase", "Serie", el vencimiento o la moneda) */
+const emisor=desc=>{const s=String(desc||'').replace(/\s+s\.?\s?a\.?(?=\s|$)/i,'').replace(/\s+s\.?r\.?l\.?(?=\s|$)/i,'').split(/\s+(?:o\.?n\.?|oblig\w*|cl(?:ase|\.)|serie|vto\.?|usd|u\$s|\$|v\.?n\.?)\b|\s+\d/i)[0].trim();return s.length>1?s.toLowerCase().replace(/(^|\s)\S/g,x=>x.toUpperCase()):''};
 export function clasAuto(t0,tipo,desc,mon){const t=String(t0).toUpperCase().replace(/\s+/g,''),tf=nrm(tipo),dd=nrm(desc),R=(clase,sector,sub,emisor)=>({clase,sector,sub,emisor});
  if(/moneda|efectivo|disponible/.test(tf)||/^(ARS|USD|PESOS?|US\$|U\$S|MEP|CCL|USDC?CABLE|DOLAR(ES)?|EXT)$/.test(t)){const ars=/^(ARS|PESOS?)$/.test(t)||/peso/.test(dd)&&!/dolar/.test(dd);return ars?R('Liquidez','Pesos','Pesos'):R('Liquidez','Dólar',/cable|ccl|exterior|ext/.test(dd+' '+nrm(t))?'Dólar cable':'Dólar MEP')}
  if(/fci|fondo/.test(tf)||/^fondo|f\.?c\.?i/.test(dd))return R('FCI','Fondos comunes',/money|ahorro|liquid|cash|pesos plus/.test(dd)?'Money market':/dolar|usd|u\$s/.test(dd)?'Renta fija en dólares':/variable|accion|equity|merval/.test(dd)?'Renta variable':/renta fija|t\+1|bonos|ahorro plus/.test(dd)?'Renta fija en pesos':'Otros fondos');
@@ -36,13 +52,18 @@ export function clasAuto(t0,tipo,desc,mon){const t=String(t0).toUpperCase().repl
  if(/^(PBA\d|PB[AM]\d|BA37|BB37|BC37|BA7D|BB7D|BC7D|CO\d\d|CO[23]D7|COD7|COY\d|PMA\d|PMM\d|PM29|NDT|NDG|SFD|SJO|BDC\d|ERF|EF25|ERM|EM33|PUA|SA24|S24D)/.test(t))return R('Bonos subsoberanos','Renta fija subsoberana','Provincias y municipios');
  const eq=SECT[t]||(/[DC]$/.test(t)&&t.length>2?SECT[t.slice(0,-1)]:null);
  if(eq&&!/obligac/.test(tf)){const clase=/cripto/.test(tf)||eq[0]=='Criptomonedas'&&/^(BTC|ETH|USDT|USDC|DAI)$/.test(t)?'Criptomonedas':/cedear/.test(tf)?'CEDEAR':/accion/.test(tf)||ARG.includes(t)?'Acciones argentinas':'CEDEAR';return R(clase,eq[0],eq[1])}
- if(/obligac|\bon\b|corporativ/.test(tf)||/^[A-Z0-9]{4}[ODC]$/.test(t)){const k=[3,2].map(n=>t.slice(0,n)).find(p=>ONP[p]);if(k){const[e,s,sub]=ONP[k].split('|');return R('Obligaciones negociables',s,sub,e)}if(/obligac|\bon\b|corporativ/.test(tf))return R('Obligaciones negociables',SINC,'ON sin emisor identificado')}
+ if(/obligac|\bon\b|corporativ/.test(tf)||/^[A-Z0-9]{4}[ODC]$/.test(t)){const k=[3,2].map(n=>t.slice(0,n)).find(p=>ONP[p]);if(k){const[e,s,sub]=ONP[k].split('|');return R('Obligaciones negociables',s,sub,e)}if(/obligac|\bon\b|corporativ/.test(tf)){const e=emisor(desc),k=kwSect(dd);return R('Obligaciones negociables',k?k[0]:'Renta fija corporativa',e||(k?k[1]:'Emisor '+t.slice(0,-1)),e)}}
  if(/cripto/.test(tf))return R('Criptomonedas','Criptomonedas',/btc|bitcoin/.test(dd+nrm(t))?'Bitcoin':/eth/.test(dd+nrm(t))?'Ethereum':'Otras criptomonedas');
- if(/titulo|bono|publico|letra/.test(tf))return R(/letra|lecap/.test(tf)?'Renta fija en pesos':'Bonos soberanos en dólares',SINC,String(tipo||'Sin dato'));
+ if(/titulo|bono|publico|letra/.test(tf)){const l=/letra|lecap/.test(tf);return R(l?'Renta fija en pesos':'Bonos soberanos en dólares',l?'Renta fija en pesos':'Renta fija soberana',emisor(desc)||String(tipo||'').trim()||(l?'Letras':'Bonos'))}
  const tc={cedear:'CEDEAR',accion:'Acciones argentinas'};const c=Object.keys(tc).find(k=>tf.includes(k));
  /* Ticker que no está en las listas internas: se busca en los paneles de mercado (acciones y CEDEAR) que se actualizan solos */
- const g=(D.q[t]||D.q[t.replace(/[DC]$/,'')])?.g;if(!c&&g=='ced')return R('CEDEAR',SINC,'CEDEAR sin sector asignado');if(!c&&g=='acc')return R('Acciones argentinas',SINC,'Acción sin sector asignado');if(!c&&g=='ons')return R('Obligaciones negociables',SINC,'ON sin emisor asignado');
- return R(c?tc[c]:SINC,SINC,String(tipo||'Sin dato').trim()||'Sin dato')}
+ const g=(D.q[t]||D.q[t.replace(/[DC]$/,'')])?.g,k=kwSect(dd),nom=emisor(desc)||t;
+ if(!c&&g=='ons')return R('Obligaciones negociables',k?k[0]:'Renta fija corporativa',nom,nom);
+ const cl=c?tc[c]:g=='ced'?'CEDEAR':g=='acc'?'Acciones argentinas':null;
+ /* Ningún activo queda sin clasificar: si la descripción no indica el sector, se agrupa por tipo de activo y empresa */
+ if(cl)return R(cl,k?k[0]:cl=='CEDEAR'?'Empresas del exterior':'Empresas argentinas',k?k[1]:nom);
+ if(/^[A-Z]{1,5}$/.test(t)&&k)return R('CEDEAR',k[0],k[1]);
+ return R('Otros activos',k?k[0]:'Otros activos',k?k[1]:(nom!=t?nom:String(tipo||'').trim()||t))}
 export const clasif=p=>{const a=clasAuto(p.t,p.tipo,p.desc,p.mon),o=S.clas?.[p.t]||{};return{...a,...o,man:!!(o.sector||o.sub||o.clase)}};
 /* Grupo y subgrupo según la vista elegida */
 export const grupoDe=(c,m)=>m=='c'?[c.clase,RV.includes(c.clase)?c.sector:c.sub]:[c.sector,c.sub];
