@@ -22,8 +22,9 @@ function pagos(t) {
 export function indice(t, filas, mep, tipo) {
   const P = filas.filter(x => x.c > 0 && mep(x.date) > 0).map(x => ({ d: nd(x.date), f: x.date, p: x.c / mep(x.date) }));
   if (P.length < 2) return null;
-  /* Errores de carga: un salto de más de 25% que se revierte en la rueda siguiente */
-  for (let i = 1; i < P.length - 1; i++) { const a = Math.log(P[i].p / P[i - 1].p), b = Math.log(P[i + 1].p / P[i].p); if (Math.abs(a) > .25 && Math.abs(a + b) < .08) P[i].p = P[i - 1].p; }
+  /* Errores de carga: un salto grande que se revierte en la rueda siguiente */
+  const pico = tipo == 'ced' ? .12 : .22;
+  for (let i = 1; i < P.length - 1; i++) { const a = Math.log(P[i].p / P[i - 1].p), b = Math.log(P[i + 1].p / P[i].p); if (Math.abs(a) > pico && Math.abs(a + b) < .08) P[i].p = P[i - 1].p; }
   const r = P.map((x, i) => i ? x.p / P[i - 1].p - 1 : 0), aj = [];
   if (tipo == 'bono') for (const [d, m] of pagos(t)) {
     let k = -1; for (let i = 1; i < P.length; i++) if (P[i].d >= d - 5 && P[i].d <= d + 1 && (k < 0 || r[i] < r[k])) k = i;
