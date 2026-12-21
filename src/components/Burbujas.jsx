@@ -16,7 +16,7 @@ const corta = (s, px) => { s = String(s); const m = Math.max(3, Math.floor(px / 
 export default function Burbujas({ A }) {
   const box = useRef(), [W, setW] = useState(0), [ex, setEx] = useState('pc'), [ey, setEy] = useState('n'), [tk, setTk] = useState(false), [tip, setTip] = useState(null);
   useEffect(() => { const e = box.current, f = () => setW(e.clientWidth); f(); const ro = new ResizeObserver(f); ro.observe(e); return () => ro.disconnect(); }, []);
-  const G = A.G.filter(g => g.ars > 0), H = W < 600 ? 400 : 540, L = 66, R = 18, T = 18, B = 58, pw = W - L - R, ph = H - T - B;
+  const dlc = A.PAS?.length ? 'de los activos' : 'de la cartera', G = A.G.filter(g => g.ars > 0), H = W < 600 ? 400 : 540, L = 66, R = 18, T = 18, B = 58, pw = W - L - R, ph = H - T - B;
   let cont = null;
   if (W > 200 && G.length) {
     const rMax = Math.min(pw, ph) * (G.length > 8 ? .15 : .19), mA = Math.max(...G.map(g => g.ars));
@@ -27,7 +27,7 @@ export default function Burbujas({ A }) {
       const ticks = []; for (let v = Math.ceil(Math.max(0, d0) / st) * st; v <= d1 + 1e-9; v += st) ticks.push(+v.toFixed(10));
       return { px, ticks };
     };
-    const fx = EJES[ex], fy = EJES[ey], X = esc(G.map(fx[1]), L, W - R, 1, fx[3]), Y = esc(G.map(fy[1]), T, H - B, 0, fy[3]);
+    const ej = k => k == 'pc' && A.PAS?.length ? ['% de los activos', ...EJES.pc.slice(1)] : EJES[k], fx = ej(ex), fy = ej(ey), X = esc(G.map(fx[1]), L, W - R, 1, fx[3]), Y = esc(G.map(fy[1]), T, H - B, 0, fy[3]);
     const pos = G.map(g => {
       const r = Math.max(12, rMax * Math.sqrt(g.ars / mA)), x0 = X.px(fx[1](g)), y0 = Y.px(fy[1](g));
       return { g, r, x0, y0, cx: x0, cy: y0 };
@@ -57,8 +57,8 @@ export default function Burbujas({ A }) {
       if (!choca) { caj.push(bx); q.et = [t, y]; }
     }
     const muestra = (e, n) => { const b = box.current.getBoundingClientRect(); setTip({ x: e.clientX - b.left, y: e.clientY - b.top, n }); };
-    const txt = (d, g) => d.data.p ? [d.data.p.t, [['de la cartera', N(d.data.p.w * 100) + '%'], ['del subgrupo ' + d.data.s.n, N(d.data.p.ars / d.data.s.ars * 100) + '%'], ['en pesos', '$ ' + N(d.data.p.ars)], ['en dólares', 'USD ' + N(d.data.p.usd)]]]
-      : [d.data.s.n + ' · ' + g.n, [['de la cartera', N(d.data.s.w * 100) + '%'], ['del grupo', N(d.data.s.wg * 100) + '%'], ['en pesos', '$ ' + N(d.data.s.ars)], ['en dólares', 'USD ' + N(d.data.s.usd)], ['tenencias', d.data.s.t.join(', ')]]];
+    const txt = (d, g) => d.data.p ? [d.data.p.t, [[dlc, N(d.data.p.w * 100) + '%'], ['del subgrupo ' + d.data.s.n, N(d.data.p.ars / d.data.s.ars * 100) + '%'], ['en pesos', '$ ' + N(d.data.p.ars)], ['en dólares', 'USD ' + N(d.data.p.usd)]]]
+      : [d.data.s.n + ' · ' + g.n, [[dlc, N(d.data.s.w * 100) + '%'], ['del grupo', N(d.data.s.wg * 100) + '%'], ['en pesos', '$ ' + N(d.data.s.ars)], ['en dólares', 'USD ' + N(d.data.s.usd)], ['tenencias', d.data.s.t.join(', ')]]];
     cont = <svg viewBox={`0 0 ${W} ${H}`} style={{ height: H }} role="img" aria-label="Burbujas de grupos y subgrupos. Los valores están en la leyenda.">
       {Y.ticks.map(v => <g key={'y' + v}><path className={'gr' + (v ? '' : ' cero')} d={`M${L} ${Y.px(v)}H${W - R}`} /><text x={L - 8} y={Y.px(v) + 4} textAnchor="end">{fy[2](v)}</text></g>)}
       {X.ticks.map(v => <g key={'x' + v}><path className="gr" d={`M${X.px(v)} ${T}V${H - B}`} /><text x={X.px(v)} y={H - B + 18} textAnchor="middle">{fx[2](v)}</text></g>)}
@@ -67,7 +67,7 @@ export default function Burbujas({ A }) {
       <text className="tl" transform={`translate(16 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle">{fy[0]}</text>
       {bur.filter(q => Math.hypot(q.cx - q.x0, q.cy - q.y0) > 4).map(q => <g key={'d' + q.g.n} className="desp"><path d={`M${q.x0} ${q.y0}L${q.cx} ${q.cy}`} /><circle cx={q.x0} cy={q.y0} r="3" /></g>)}
       {bur.map(({ g, r, cx, cy, nodos, et }) => <g key={g.n} className="bur">
-        <circle className={'out k' + g.col} cx={cx} cy={cy} r={r} onPointerMove={e => muestra(e, [g.n, [['de la cartera', N(g.w * 100) + '%'], ['en pesos', '$ ' + N(g.ars)], ['en dólares', 'USD ' + N(g.usd)], [fx[0].toLowerCase(), fx[2](fx[1](g))], [fy[0].toLowerCase(), fy[2](fy[1](g))]]])} onPointerLeave={() => setTip(null)} />
+        <circle className={'out k' + g.col} cx={cx} cy={cy} r={r} onPointerMove={e => muestra(e, [g.n, [[dlc, N(g.w * 100) + '%'], ['en pesos', '$ ' + N(g.ars)], ['en dólares', 'USD ' + N(g.usd)], [fx[0].toLowerCase(), fx[2](fx[1](g))], [fy[0].toLowerCase(), fy[2](fy[1](g))]]])} onPointerLeave={() => setTip(null)} />
         {nodos.map((d, i) => <circle key={i} className={(d.data.p ? 'tk ' : 'sb ') + 'k' + d.data.s.col} cx={d.x} cy={d.y} r={Math.max(d.r, 1)} onPointerMove={e => { e.stopPropagation(); muestra(e, txt(d, g)); }} onPointerLeave={() => setTip(null)} />)}
         {nodos.filter(d => !d.data.p && d.r > 24 && !(tk && d.children)).map((d, i) => <text key={'t' + i} className="bin" x={d.x} y={d.y} textAnchor="middle"><tspan x={d.x} dy="-.2em">{corta(d.data.s.n, d.r * 1.8)}</tspan><tspan x={d.x} dy="1.2em">{N(d.data.s.w * 100, 1)}%</tspan></text>)}
         {tk && nodos.filter(d => d.data.p && d.r > 15).map((d, i) => <text key={'p' + i} className="bin" x={d.x} y={d.y + 4} textAnchor="middle">{corta(d.data.p.t, d.r * 1.9)}</text>)}
@@ -77,12 +77,12 @@ export default function Burbujas({ A }) {
   }
   return <figure className="curva burb">
     <figcaption><h2>Grupos y su composición interna</h2><p>Cada burbuja grande es un grupo y su tamaño es el monto invertido. Las burbujas de adentro son sus subgrupos{tk ? ' y, dentro de ellos, cada tenencia' : ''}. Si dos grupos caen en el mismo valor, se separan un poco y una línea fina marca su punto exacto. Pasá el mouse o tocá una burbuja para ver el detalle.</p></figcaption>
-    <div className="barra bctl"><label>Eje horizontal<select value={ex} onChange={e => setEx(e.target.value)}>{Object.entries(EJES).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></label>
-      <label>Eje vertical<select value={ey} onChange={e => setEy(e.target.value)}>{Object.entries(EJES).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</select></label>
+    <div className="barra bctl"><label>Eje horizontal<select value={ex} onChange={e => setEx(e.target.value)}>{Object.keys(EJES).map(k => <option key={k} value={k}>{(k == "pc" && A.PAS?.length ? "% de los activos" : EJES[k][0])}</option>)}</select></label>
+      <label>Eje vertical<select value={ey} onChange={e => setEy(e.target.value)}>{Object.keys(EJES).map(k => <option key={k} value={k}>{(k == "pc" && A.PAS?.length ? "% de los activos" : EJES[k][0])}</option>)}</select></label>
       <label className="chk"><input type="checkbox" checked={tk} onChange={e => setTk(e.target.checked)} />Mostrar cada tenencia dentro de su subgrupo</label></div>
-    <div className="lienzo kc" ref={box}>{cont}{tip && <div className="globo" style={{ left: Math.min(tip.x + 14, W - 230), top: Math.max(0, tip.y - 20) }}><b>{tip.n[0]}</b>{tip.n[1].map(([a, b]) => <span key={a}><strong>{b}</strong> {a}</span>)}</div>}</div>
-    <div className="bley">{A.G.map(g => <section key={g.n}><h3><i className={'sw k' + g.col} />{g.n} <span>{N(g.w * 100)}%</span></h3>
+    <div className="bcuerpo"><div className="lienzo kc" ref={box}>{cont}{tip && <div className="globo" style={{ left: Math.min(tip.x + 14, W - 230), top: Math.max(0, tip.y - 20) }}><b>{tip.n[0]}</b>{tip.n[1].map(([a, b]) => <span key={a}><strong>{b}</strong> {a}</span>)}</div>}</div>
+    <div className="bley" style={{ maxHeight: H }}>{A.G.filter(g => g.ars > 0).map(g => <section key={g.n}><h3><i className={'sw k' + g.col} />{g.n} <span>{N(g.w * 100)}%</span></h3>
       <p>$ {N(g.ars)} · USD {N(g.usd)}</p>
-      <ul>{g.subs.map(s => <li key={s.n}><i className={'sw k' + s.col} />{s.n}<span>{N(s.w * 100)}% de la cartera · {N(s.wg * 100)}% del grupo</span></li>)}</ul></section>)}</div>
+      <ul>{g.subs.map(s => <li key={s.n}><i className={'sw k' + s.col} />{s.n}<span>{N(s.w * 100)}% {dlc} · {N(s.wg * 100)}% del grupo</span></li>)}</ul></section>)}</div></div>
   </figure>;
 }

@@ -291,3 +291,22 @@ main.vtab{padding:0;display:flex;flex-direction:column}
 .kc .ab1{fill:var(--k1);opacity:.16}.kc .ab2{fill:var(--k1);opacity:.3}.kc .ab3{fill:none;stroke:var(--k1);stroke-width:2}.kc .abm{stroke:var(--t);stroke-width:1.5;stroke-dasharray:5 4}.kc .abx{stroke:var(--t2)}.kc .abp{fill:var(--k1);stroke:var(--p);stroke-width:2}
 .sw.ab1{background:var(--k1);opacity:.25;margin:0}.sw.ab2{background:var(--k1);opacity:.5;margin:0}.sw.ab3{background:var(--k1);height:3px;margin:0}
 .rclaude{padding:12px 14px}.rclaude p{margin:0 0 10px}.rclaude textarea{width:100%;border:1px solid var(--l);background:var(--in);color:var(--t);font:13px/1.45 ui-monospace,Consolas,monospace;padding:10px;resize:vertical}.chk2{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
+/* Burbujas: leyenda a la derecha del gráfico */
+.bcuerpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,280px);align-items:start}
+.bcuerpo .bley{grid-template-columns:minmax(0,1fr);border-top:0;border-left:1px solid var(--l);margin-top:0;padding:4px 14px;overflow:auto;align-content:start}
+@media(max-width:760px){.bcuerpo{grid-template-columns:minmax(0,1fr)}.bcuerpo .bley{max-height:none!important;border-left:0;border-top:1px solid var(--l);margin-top:8px}}
+/* Perfil de la cartera */
+.perfil{padding-bottom:4px}
+.pfcab{display:flex;flex-wrap:wrap;gap:12px 40px;padding:12px 14px 6px}
+.pfcab span{display:block;font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.04em}
+.pfcab b{font-size:26px;line-height:1.2}
+.pfC{color:#1f7a3a}.pfM{color:#a76a00}.pfA{color:#b42318}
+.pfreg{position:relative;height:12px;margin:10px 14px 4px;background:linear-gradient(90deg,#2f9e55 0%,#e0b020 50%,#d23b2b 100%);border-radius:6px}
+.pfreg i{position:absolute;top:-6px;width:4px;height:24px;margin-left:-2px;background:var(--t);border:2px solid var(--f,#fff);border-radius:2px;box-sizing:content-box}
+.pfesc{display:grid;grid-template-columns:1fr 1fr 1fr;margin:0 14px 12px;font-size:12px;color:var(--t2)}.pfesc span:nth-child(2){text-align:center}.pfesc span:last-child{text-align:right}
+.pfbar{display:flex;height:26px;margin:0 14px 12px;gap:2px}
+.pfbar span{display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;min-width:2px}
+.pc{background:#2f8a4a}.pm{background:#b98400}.pa{background:#c0392b}
+i.sw.pc,i.sw.pm,i.sw.pa{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.perfil table{margin:0 14px 8px;width:calc(100% - 28px)}.perfil .nota{margin:4px 14px 10px}
+.perfil td.tk{text-align:left}

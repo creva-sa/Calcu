@@ -110,10 +110,36 @@ export const ejemplo=()=>{const tc=1650;return {id:Date.now(),ejemplo:1,archivo:
 
 /* --- Cálculo --- */
 export const tcK=()=>S.ktc??D.dol.bolsa??1650;
+/* Agrupa tenencias en grupos y subgrupos; los pesos se calculan sobre T */
+function agrupa(P,T,m,col){
+ const GM=new Map();for(const p of P){const g=GM.get(p.g)||GM.set(p.g,{n:p.g,ars:0,usd:0,S:new Map()}).get(p.g);g.ars+=p.ars;g.usd+=p.usd;const s=g.S.get(p.s)||g.S.set(p.s,{n:p.s,ars:0,usd:0,t:[],p:[]}).get(p.s);s.ars+=p.ars;s.usd+=p.usd;s.t.push(p.t);s.p.push(p)}
+ const ord=m=='c'?ORD_C:ORD_S,ix=n=>n==SINC?999:ord.includes(n)?ord.indexOf(n):500;const pres=col||[...GM.keys()].sort((a,b)=>ix(a)-ix(b)||a.localeCompare(b));
+ return [[...GM.values()].map(g=>{g.w=T?g.ars/T:0;g.col=g.n==SINC?'x':pres.indexOf(g.n)%12;g.subs=[...g.S.values()].map(s=>({...s,w:T?s.ars/T:0,wg:g.ars?s.ars/g.ars:0})).sort((a,b)=>b.ars-a.ars);g.subs.forEach((s,i)=>s.col=s.n==SINC||g.col=='x'?'x':(g.col+i)%12);return g}).sort((a,b)=>b.ars-a.ars),pres]}
 export function analiza(CART){const m=S.kmodo||'s',tc=tcK(),P=CART.pos.map(p=>{const c=clasif(p),ars=p.ars??(p.usd!=null?p.usd*tc:0),usd=p.usd??ars/tc;const[g,s]=grupoDe(c,m);return{...p,c,g,s,ars,usd}});
  const T=P.reduce((a,p)=>a+p.ars,0),TU=P.reduce((a,p)=>a+p.usd,0);for(const p of P)p.w=T?p.ars/T:0;
- const GM=new Map();for(const p of P){const g=GM.get(p.g)||GM.set(p.g,{n:p.g,ars:0,usd:0,S:new Map()}).get(p.g);g.ars+=p.ars;g.usd+=p.usd;const s=g.S.get(p.s)||g.S.set(p.s,{n:p.s,ars:0,usd:0,t:[],p:[]}).get(p.s);s.ars+=p.ars;s.usd+=p.usd;s.t.push(p.t);s.p.push(p)}
- const ord=m=='c'?ORD_C:ORD_S,ix=n=>n==SINC?999:ord.includes(n)?ord.indexOf(n):500;const pres=[...GM.keys()].sort((a,b)=>ix(a)-ix(b)||a.localeCompare(b));
- const G=[...GM.values()].map(g=>{g.w=T?g.ars/T:0;g.col=g.n==SINC?'x':pres.indexOf(g.n)%12;g.subs=[...g.S.values()].map(s=>({...s,w:T?s.ars/T:0,wg:g.ars?s.ars/g.ars:0})).sort((a,b)=>b.ars-a.ars);g.subs.forEach((s,i)=>s.col=s.n==SINC||g.col=='x'?'x':(g.col+i)%12);return g}).sort((a,b)=>b.ars-a.ars);
- return{P:P.sort((a,b)=>b.ars-a.ars),G,T,TU,tc,m}}
+ const [G,pres]=agrupa(P,T,m);
+ /* Para los gráficos: solo activos (montos positivos), con pesos sobre el total de activos. Los pasivos (caución tomadora, deudas) quedan en las tablas. */
+ const PA=P.filter(p=>p.ars>0),TA=PA.reduce((a,p)=>a+p.ars,0),PAS=P.filter(p=>p.ars<0);
+ const [GA]=PAS.length?agrupa(PA.map(p=>({...p,w:TA?p.ars/TA:0})),TA,m,pres):[G];
+ return{P:P.sort((a,b)=>b.ars-a.ars),G,T,TU,tc,m,GA,TA,PAS,TP:PAS.reduce((a,p)=>a+p.ars,0)}}
 
+
+/* --- Perfil de riesgo: conservadora, moderada o arriesgada ---
+   Cada activo va a un nivel según su clase: conservador (liquidez, letras en pesos, cauciones colocadoras,
+   FCI money market y de renta fija en pesos), moderado (bonos soberanos y subsoberanos, ON, otros FCI y otros activos)
+   o arriesgado (acciones, CEDEAR, criptomonedas, FCI de renta variable). Índice 0–100 = 0 × conservador + 50 × moderado
+   + 100 × arriesgado, sobre los activos. Si hay pasivos (caución tomadora, deudas), el índice se multiplica por el
+   apalancamiento (activos / patrimonio neto), con tope 100. */
+export const NIVELES=[['c','Conservador',0],['m','Moderado',50],['a','Arriesgado',100]];
+export function nivelDe(p){const k=p.c?.clase||'',d=nrm((p.desc||'')+' '+(p.tipo||'')),sub=p.c?.sub||'';
+ if(/cauci/.test(d))return 'c';
+ if(k=='Liquidez'||k=='Renta fija en pesos')return 'c';
+ if(k=='FCI')return /Money market|Renta fija en pesos/.test(sub)?'c':/Renta variable/.test(sub)?'a':'m';
+ if(k=='Acciones argentinas'||k=='CEDEAR'||k=='Criptomonedas')return 'a';
+ return 'm'}
+export function perfil(A){const PA=A.P.filter(p=>p.ars>0),TA=PA.reduce((a,p)=>a+p.ars,0);
+ const B=Object.fromEntries(NIVELES.map(([k,n,v])=>[k,{k,n,v,ars:0,t:[]}]));for(const p of PA){const b=B[nivelDe(p)];b.ars+=p.ars;b.t.push(p.t)}
+ for(const b of Object.values(B))b.w=TA?b.ars/TA:0;
+ const base=NIVELES.reduce((a,[k,,v])=>a+B[k].w*v,0),apal=A.PAS?.length?(A.T>0?TA/A.T:Infinity):1,ind=Math.min(100,base*apal);
+ const per=ind<33.5?'Conservadora':ind<66.5?'Moderada':'Arriesgada';
+ return{B:NIVELES.map(([k])=>B[k]),base,apal,ind,per,TA}}
