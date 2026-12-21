@@ -61,12 +61,21 @@ function Cab({ solo, cfg }) {
   </div>;
 }
 
-/* ---------- Noticias (4 por página, pasan solas cada 20 segundos) ---------- */
+/* ---------- Noticias (4 por página, pasan solas cada 20 segundos, con deslizamiento) ---------- */
+const VISTAS = new Set(), NUEVAS = new Set();
 function Noticias() {
-  const L = T.j?.noticias?.lista || [], [pg, setPg] = useState(0), POR = 4, n = Math.max(1, Math.ceil(L.length / POR)), p = pg % n;
-  useEffect(() => { const i = setInterval(() => setPg(x => x + 1), 20e3); return () => clearInterval(i); }, [pg]);
-  return <section className="tbp tbnot"><div className="tbph"><h2>Noticias</h2><span className="act mono">{L.length ? `Actualizado ${hm(T.j.noticias.at)} · ${L.length} noticias` : 'Cargando…'}</span><Flechas n="Noticias" ant={() => setPg(p - 1 + n)} sig={() => setPg(p + 1)} /></div>
-    <div className="tbnl">{L.slice(p * POR, p * POR + POR).map(x => { const nuevo = Date.now() - Date.parse(x.publishedAt) < 36e5; return <article key={x.id || x.link}>
+  const L = T.j?.noticias?.lista || [], [pg, setPg] = useState(0), [dir, setDir] = useState(1), POR = 4, n = Math.max(1, Math.ceil(L.length / POR)), p = pg % n;
+  useEffect(() => { const i = setInterval(() => { setDir(1); setPg(x => x + 1); }, 20e3); return () => clearInterval(i); }, [pg]);
+  /* noticias que llegan después de abrir el tablero: se marcan para titilar la primera vez que se ven */
+  const at = T.j?.noticias?.at;
+  useEffect(() => {
+    if (!L.length) return; const primera = !VISTAS.size; let pos = -1;
+    L.forEach((x, i) => { const k = x.id || x.link; if (!VISTAS.has(k)) { VISTAS.add(k); if (!primera) { NUEVAS.add(k); if (pos < 0) pos = i; } } });
+    if (pos >= 0) { setDir(1); setPg(Math.floor(pos / POR)); } /* lleva a la página de la noticia nueva */
+  }, [at]);
+  const ir = d => { setDir(d); setPg(p + d + n); };
+  return <section className="tbp tbnot"><div className="tbph"><h2>Noticias</h2><span className="act mono">{L.length ? `Actualizado ${hm(T.j.noticias.at)} · ${L.length} noticias` : 'Cargando…'}</span><Flechas n="Noticias" ant={() => ir(-1)} sig={() => ir(1)} /></div>
+    <div className="tbnl desliza" key={p} style={{ '--dx': dir > 0 ? '100%' : '-100%' }}>{L.slice(p * POR, p * POR + POR).map(x => { const k = x.id || x.link, nuevo = Date.now() - Date.parse(x.publishedAt) < 36e5, tit = NUEVAS.has(k); return <article key={k} className={tit ? 'titila' : ''} onAnimationEnd={e => { if (e.animationName == 'tbTit') { NUEVAS.delete(k); e.currentTarget.classList.remove('titila'); } }}>
       <span className={'tbtag ' + x.scope}>{x.scope == 'local' ? 'Local' : 'Global'}</span><span className="tbcat">{x.category}</span>
       <div><h3>{nuevo && <i>Nuevo</i>}<a href={x.link} target="_blank" rel="noopener noreferrer">{x.title}</a></h3>{x.summary && <p>{x.summary}</p>}<small>{x.source} · <span className="mono">{hm(x.publishedAt)}</span></small></div></article>; })}
       {!L.length && <p className="tbvac">{T.j ? 'Sin noticias disponibles.' : 'Cargando noticias…'}</p>}</div></section>;
@@ -161,20 +170,20 @@ function riesgo() {
 
 /* ---------- Franja inferior: materias primas y dólares, alternando cada 30 segundos ---------- */
 function Franja() {
-  const [pg, setPg] = useState(0);
-  useEffect(() => { const i = setInterval(() => setPg(x => 1 - x), 30e3); return () => clearInterval(i); }, [pg]);
+  const [pg, setPg] = useState(0), [dir, setDir] = useState(1);
+  useEffect(() => { const i = setInterval(() => { setDir(1); setPg(x => 1 - x); }, 30e3); return () => clearInterval(i); }, [pg]);
   const pv = T.prevDol || {}, dol = D.dolx || {}, MP = (T.j?.materias?.lista || []).filter(x => MAT.includes(x.symbol)).sort((a, b) => MAT.indexOf(a.symbol) - MAT.indexOf(b.symbol));
   const DL = [['oficial', 'Dólar oficial'], ['blue', 'Dólar blue'], ['contadoconliqui', 'Dólar CCL'], ['mayorista', 'Dólar mayorista'], ['tarjeta', 'Dólar tarjeta']];
   const tarj = (k, n, x, c, ch, f) => <div className="tbc" key={k}><span>{n}</span><b className="mono">{isFinite(x) ? '$ ' + N(x) : '–'}</b><em>{isFinite(ch) && <span className={'vr mono ' + sg(ch)}>{fl(ch)} {N(Math.abs(ch))}%</span>}{isFinite(c) ? <> Compra $ {N(c)}</> : null}</em><small>Fte. DolarAPI · Act. <span className="mono">{hm(f)}</span></small></div>;
   const rv = T.j?.mep, rava = rv?.value && Date.now() - Date.parse(rv.at) < 864e5;
   const mep = rava ? { v: rv.value } : dol.bolsa, ch = rava ? rv.changePercent : mep && pv.bolsa ? (mep.v / pv.bolsa.v - 1) * 100 : NaN, rp = riesgo();
-  const otra = () => setPg(1 - pg);
+  const otra = d => { setDir(d); setPg(1 - pg); };
   return <div className="tbf">
     <div className="tbc tbmep"><span>Dólar MEP</span><b className="mono">{mep ? '$ ' + N(mep.v) : '–'}</b><em>{isFinite(ch) && <span className="vr mono">{fl(ch)} {N(Math.abs(ch))}%</span>}{rava ? (rv.prevClose ? <> Anterior $ {N(rv.prevClose)}</> : null) : mep?.c ? <> Compra $ {N(mep.c)}</> : null}</em><small>{rava ? <>Fte. Rava · Act. <span className="mono">{rv.hora?.split(' ').pop() || hm(rv.at)}</span></> : <>Fte. DolarAPI · Act. <span className="mono">{hm(mep?.f)}</span></>}</small></div>
-    <button type="button" className="tbfb" aria-label={pg ? 'Ver materias primas' : 'Ver dólares y euro'} onClick={otra}><span>‹</span></button>
-    {pg == 0 ? <div className="tbtr mp" aria-live="polite">{MP.map(x => <div className="tbc" key={x.symbol}><span>{x.name}</span><b className="mono">{N(x.price)}</b><em>{isFinite(x.changePercent) && <span className={'vr mono ' + sg(x.changePercent)}>{fl(x.changePercent)} {N(Math.abs(x.changePercent))}%</span>} {x.unit}</em><small>Fte. Yahoo · Act. <span className="mono">{hm(x.marketTime)}</span></small></div>)}{!MP.length && <p className="tbvac">Cargando materias primas…</p>}</div>
-      : <div className="tbtr" aria-live="polite">{DL.map(([k, n]) => dol[k] ? tarj(k, n, dol[k].v, dol[k].c, pv[k]?.v ? (dol[k].v / pv[k].v - 1) * 100 : NaN, dol[k].f) : null)}{T.eur && tarj('eur', 'Euro oficial', T.eur.venta, T.eur.compra, NaN, T.eur.fechaActualizacion)}</div>}
-    <button type="button" className="tbfb" aria-label={pg ? 'Ver materias primas' : 'Ver dólares y euro'} onClick={otra}><span>›</span></button>
+    <button type="button" className="tbfb" aria-label={pg ? 'Ver materias primas' : 'Ver dólares y euro'} onClick={() => otra(-1)}><span>‹</span></button>
+    <div className="tbvent">{pg == 0 ? <div className="tbtr mp desliza" key="mp" style={{ '--dx': dir > 0 ? '100%' : '-100%' }}>{MP.map(x => <div className="tbc" key={x.symbol}><span>{x.name}</span><b className="mono">{N(x.price)}</b><em>{isFinite(x.changePercent) && <span className={'vr mono ' + sg(x.changePercent)}>{fl(x.changePercent)} {N(Math.abs(x.changePercent))}%</span>} {x.unit}</em><small>Fte. Yahoo · Act. <span className="mono">{hm(x.marketTime)}</span></small></div>)}{!MP.length && <p className="tbvac">Cargando materias primas…</p>}</div>
+      : <div className="tbtr desliza" key="dl" style={{ '--dx': dir > 0 ? '100%' : '-100%' }}>{DL.map(([k, n]) => dol[k] ? tarj(k, n, dol[k].v, dol[k].c, pv[k]?.v ? (dol[k].v / pv[k].v - 1) * 100 : NaN, dol[k].f) : null)}{T.eur && tarj('eur', 'Euro oficial', T.eur.venta, T.eur.compra, NaN, T.eur.fechaActualizacion)}</div>}</div>
+    <button type="button" className="tbfb" aria-label={pg ? 'Ver materias primas' : 'Ver dólares y euro'} onClick={() => otra(1)}><span>›</span></button>
     <div className="tbc tbrp"><span>Riesgo país</span><b className="mono">{rp ? N(rp.v, 0) + ' pb' : '–'}</b><em>{rp && isFinite(rp.d) && <span className="vr mono">{fl(rp.d)} {N(Math.abs(rp.d), 0)} pb ({vp(rp.pc)}%)</span>}</em><small>{rp ? 'Fte. ' + rp.f : ''}</small></div>
   </div>;
 }

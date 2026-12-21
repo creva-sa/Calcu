@@ -145,3 +145,14 @@
 .tbnl h3 i{text-transform:uppercase}
 .tbidx>div{grid-template-columns:minmax(0,1fr) 4.4em 8.2em 6.4em 7em;column-gap:.3em}
 @media (max-width:900px){.tbidx>div{grid-template-columns:minmax(0,1fr) 4.4em 8.2em 6.4em}.tbidx .ref,.tbidx .th span:last-child{display:none}}
+
+/* Animaciones: deslizamiento al cambiar de página y titileo de noticias nuevas */
+@keyframes tbIn{from{transform:translateX(var(--dx,100%));opacity:0}to{transform:none;opacity:1}}
+@keyframes tbTit{0%,100%{background-color:transparent}50%{background-color:rgba(251,191,36,.18)}}
+.tbnot{overflow:hidden}
+.desliza{animation:tbIn .6s cubic-bezier(.22,.61,.36,1) both}
+.tbvent{flex:1;display:flex;min-width:0;overflow:hidden}
+.tbvent>.tbtr{flex:1}
+.tbnl article.titila{animation:tbTit 1.2s ease-in-out 3}
+@media (prefers-reduced-motion:reduce){.desliza{animation:none}.tbnl article.titila{animation-duration:2.4s}}
+@media (max-width:900px){.tbvent{order:3;flex-basis:100%;overflow-x:auto}.tbvent>.tbtr{flex:none}}
