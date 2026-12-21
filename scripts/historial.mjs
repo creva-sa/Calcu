@@ -1,11 +1,11 @@
 /* Historial de precios para el análisis de riesgo de la cartera.
    Corre una vez por día en GitHub Actions y deja <carpeta>/historial.json con un índice diario en USD MEP por activo.
-   Uso: node scripts/historial.mjs <carpeta>   (la carpeta conserva on.json, el historial propio de las ON)
-   Fuentes: data912 (acciones, CEDEAR y bonos en pesos) y ArgentinaDatos (dólar MEP). */
+   Uso: node scripts/historial.mjs <carpeta>   (la carpeta conserva propio.json, los cierres que guarda Calcu)
+   Fuentes: data912 (acciones, CEDEAR y bonos en pesos) ArgentinaDatos (dólar MEP) y Binance (Bitcoin y Ethereum). */
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { BONOS, flujoDe, nd } from '../src/lib/motor.js';
 
-const DIR = process.argv[2] || 'public/datos', RUEDAS = 760, MIN = 60, MIN_ON = 120;
+const DIR = process.argv[2] || 'public/datos', RUEDAS = 760, MIN = 60, MIN_PROPIO = 120;
 const UA = { 'User-Agent': 'CalcuCreva/1.0 (+https://creva-sa.github.io/Calcu/)' };
 const espera = ms => new Promise(r => setTimeout(r, ms));
 async function trae(u, n = 3) { for (let i = 1; ; i++) try { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw Error('respondió ' + r.status); return await r.json(); } catch (e) { if (i >= n) throw e; await espera(1500 * i); } }
@@ -30,8 +30,9 @@ export function indice(t, filas, mep, tipo) {
     /* precios cada 100 VN originales: el pago se suma en la rueda del corte de cupón */
     if (k > 0) { r[k] += m / P[k - 1].p; aj.push([P[k].f, +(m / P[k - 1].p).toFixed(4), +r[k].toFixed(4)]); }
   }
-  const tope = tipo == 'ced' ? .45 : .7; let v = 1, saltos = 0;
-  const out = P.map((x, i) => { let q = r[i]; if (q > 1 / (1 - tope) - 1 || q < -tope) { q = 0; saltos++; } v *= 1 + q; return [x.f, v]; });
+  /* Cambios de ratio, splits y dividendos en acciones: saltos demasiado grandes para ser un movimiento de mercado */
+  const [baja, sube] = tipo == 'ced' ? [-.45, .8] : tipo == 'acc' ? [-.45, .6] : [-.7, 2]; let v = 1, saltos = 0;
+  const out = P.map((x, i) => { let q = r[i]; if (q > sube || q < baja) { q = 0; saltos++; } v *= 1 + q; return [x.f, v]; });
   return { out, aj, saltos };
 }
 
@@ -39,7 +40,7 @@ async function main() {
   mkdirSync(DIR, { recursive: true });
   const M = new Map((await trae('https://api.argentinadatos.com/v1/cotizaciones/dolares/bolsa')).filter(x => x.venta > 0).map(x => [x.fecha, x.venta]));
   const mep = f => { let n = Date.parse(f); for (let i = 0; i < 6; i++, n -= 864e5) { const v = M.get(new Date(n).toISOString().slice(0, 10)); if (v) return v; } return NaN; };
-  const L = {}; for (const [k, u] of [['acc', 'arg_stocks'], ['ced', 'arg_cedears'], ['bono', 'arg_bonds'], ['on', 'arg_corp']]) L[k] = (await trae('https://data912.com/live/' + u)).filter(x => x.c > 0);
+  const L = {}; for (const [k, u] of [['acc', 'arg_stocks'], ['ced', 'arg_cedears'], ['bono', 'arg_bonds'], ['on', 'arg_corp'], ['let', 'arg_notes']]) L[k] = (await trae('https://data912.com/live/' + u)).filter(x => x.c > 0);
   const ult = M.get([...M.keys()].sort().at(-1));
   /* Se descartan las especies en dólares (D, C) cuando existe la especie en pesos */
   const enPesos = l => { const m = new Map(l.map(x => [x.symbol, x.c])); return l.filter(x => { const b = m.get(x.symbol.slice(0, -1)); return !(/[DCB]$/.test(x.symbol) && b && b / x.c > ult * .5); }).map(x => x.symbol); };
@@ -59,15 +60,25 @@ async function main() {
       await espera(120);
     }
   }));
-  /* ON: la fuente no publica historial. Se guarda el cierre en dólares de cada día y se usa cuando junta MIN_ON ruedas. */
-  let on = {}; try { on = JSON.parse(readFileSync(DIR + '/on.json')); } catch { /* primera vez */ }
-  const hoy = cal.at(-1), habia = L.on.filter(x => /D$/.test(x.symbol) && x.v > 0);
-  for (const x of habia) (on[x.symbol.slice(0, -1) + 'O'] ??= {})[hoy] = x.c;
-  let maduras = 0; for (const t in on) { const f = Object.entries(on[t]).sort(); if (f.length >= MIN_ON && pone(t, f)) maduras++; }
+  /* Cripto en dólares, sobre el mismo calendario */
+  for (const [t, par] of [['BTC', 'BTCUSDT'], ['ETH', 'ETHUSDT']]) try {
+    const j = await trae(`https://data-api.binance.vision/api/v3/klines?symbol=${par}&interval=1d&limit=1000`); pone(t, j.map(x => [new Date(x[0]).toISOString().slice(0, 10), +x[4]]));
+  } catch (e) { est.error.push(t + ': ' + e.message); }
+  /* Lo que data912 no tiene (ON, letras, algunos CEDEAR y bonos): Calcu guarda el cierre en dólares de cada día y lo usa cuando junta MIN_PROPIO ruedas */
+  let pr = {}; try { pr = JSON.parse(readFileSync(DIR + '/propio.json')); } catch { /* primera vez */ }
+  /* Solo se guarda si el panel es de la última rueda del calendario o de una posterior */
+  const dia = new Date(Date.now() - 3 * 36e5), hoy = dia.toISOString().slice(0, 10), habil = dia.getUTCDay() % 6 > 0 && dia.getUTCHours() >= 17, guarda = (t, v) => { (pr[t] ??= {})[hoy] = +v.toPrecision(6); };
+  let nuevos = 0; const falta = new Set(est.sinHistorial);
+  if (habil) {
+    for (const x of L.on) if (/D$/.test(x.symbol) && x.v > 0) { guarda(x.symbol.slice(0, -1) + 'O', x.c); nuevos++; }
+    for (const k of ['ced', 'acc', 'bono', 'let']) { const enP = new Set(enPesos(L[k])); for (const x of L[k]) if (x.v > 0 && enP.has(x.symbol) && (k == 'let' || falta.has(x.symbol)) && !s[x.symbol]) { guarda(x.symbol, x.c / mep(hoy)); nuevos++; } }
+  }
+  const tipoDe = new Map(['ced', 'acc', 'bono'].flatMap(k => L[k].map(x => [x.symbol, k]))); let maduras = 0;
+  for (const t in pr) { const f = Object.entries(pr[t]).sort().filter(x => x[0] >= cal[0]); pr[t] = Object.fromEntries(f); if (!f.length) { delete pr[t]; continue; } if (f.length < MIN_PROPIO || s[t]) continue; const r = indice(t, f.map(([date, c]) => ({ date, c })), () => 1, tipoDe.get(t)); if (r && pone(t, r.out)) maduras++; }
   if (Object.keys(s).length < 100) throw Error('Historial incompleto: ' + Object.keys(s).length + ' activos');
-  writeFileSync(DIR + '/on.json', JSON.stringify(on));
+  writeFileSync(DIR + '/propio.json', JSON.stringify(pr));
   writeFileSync(DIR + '/historial.json', JSON.stringify({ gen: new Date().toISOString(), f: cal, mep: cal.map(mep), s }));
   writeFileSync(DIR + '/estado.json', JSON.stringify(est, null, 1));
-  console.log(`Activos con historial: ${Object.keys(s).length} · sin historial: ${est.sinHistorial.length} · errores: ${est.error.length} · ON registradas hoy: ${habia.length} · ON con historial propio: ${maduras} · última rueda ${hoy}`);
+  console.log(`Activos con historial: ${Object.keys(s).length} · sin historial: ${est.sinHistorial.length} · errores: ${est.error.length} · cierres propios guardados hoy: ${nuevos} · series propias en uso: ${maduras} · última rueda ${cal.at(-1)}`);
 }
 if (process.argv[1]?.endsWith('historial.mjs')) await main();

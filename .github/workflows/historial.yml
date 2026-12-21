@@ -26,7 +26,7 @@ jobs:
           mkdir -p /tmp/datos
           if git ls-remote --exit-code origin refs/heads/datos; then
             git fetch --depth 1 origin datos
-            git show FETCH_HEAD:on.json > /tmp/datos/on.json
+            git show FETCH_HEAD:propio.json > /tmp/datos/propio.json || rm -f /tmp/datos/propio.json
           fi
       - run: node scripts/historial.mjs /tmp/datos
       - name: Guardar en la rama datos
@@ -35,6 +35,6 @@ jobs:
           git init -q -b datos
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add on.json historial.json estado.json
+          git add propio.json historial.json estado.json
           git commit -qm "Historial de precios $(date -u +%F)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" datos

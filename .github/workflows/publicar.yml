@@ -30,6 +30,13 @@ jobs:
       - name: Datos del Tablero
         run: node scripts/tablero.mjs
         continue-on-error: true
+      - name: Historial de precios (rama datos)
+        run: |
+          mkdir -p public/datos
+          git fetch --depth 1 origin datos
+          git show FETCH_HEAD:historial.json > /tmp/historial.json
+          mv /tmp/historial.json public/datos/historial.json
+        continue-on-error: true
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

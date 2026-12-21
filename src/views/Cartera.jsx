@@ -7,6 +7,7 @@ import { Num } from '../components/Campos.jsx';
 import { Cab, BtnCopia, Seg } from '../components/Comunes.jsx';
 import { Barras } from '../components/Graficos.jsx';
 import Burbujas from '../components/Burbujas.jsx';
+import Riesgo from '../components/Riesgo.jsx';
 
 const Sw = ({ c }) => <i className={'sw k' + c} />;
 const pct = (x, sub) => [['de la cartera', N(x.w * 100) + '%'], ...(sub ? [['del grupo', N(x.wg * 100) + '%']] : []), ['en pesos', '$ ' + N(x.ars)], ['en dólares', 'USD ' + N(x.usd)]];
@@ -45,6 +46,7 @@ export default function Cartera() {
           <tbody>{A.G.flatMap(g => [<tr className="gru" key={g.n}><th><Sw c={g.col} />{g.n}</th><td>{N(g.w * 100)}%</td><td>100,00%</td><td>{N(g.ars)}</td><td>{N(g.usd)}</td></tr>,
             ...g.subs.map(s => <tr key={g.n + '|' + s.n}><th className="sg">{s.n} <small>{s.t.join(', ')}</small></th><td>{N(s.w * 100)}%</td><td>{N(s.wg * 100)}%</td><td>{N(s.ars)}</td><td>{N(s.usd)}</td></tr>)])}</tbody>
           <tfoot><tr className="st"><th>Total</th><td>100,00%</td><td /><td>{N(A.T)}</td><td>{N(A.TU)}</td></tr></tfoot></table></div></section></div>
+      <Riesgo A={A} />
       <h3>Subgrupos dentro de cada grupo</h3>
       <div className="kmul">{A.G.map((g, i) => <figure className="curva" id={'kg_' + i} key={g.n}><figcaption><h2>{g.n} · {N(g.w * 100)}% de la cartera</h2><p>$ {N(g.ars)} · USD {N(g.usd)} · {g.subs.length} subgrupo{g.subs.length > 1 ? 's' : ''}</p></figcaption>
         <Barras spec={{ titulo: 'Subgrupos de ' + g.n, h: 230, items: g.subs.map(s => ({ n: s.n, v: s.w, col: s.col, f: [...pct(s, 1), ['tenencias', s.t.join(', ')]] })), xl: 'Subgrupo de ' + g.n, yl: '% de la cartera' }} />
