@@ -86,7 +86,14 @@ async function cotiza(lista, f) {
   return { out, err };
 }
 
+/* ---------- Riesgo país en el día (Ámbito); si falla, la página usa el último cierre de ArgentinaDatos ---------- */
+async function riesgo() {
+  const j = await (await trae('https://mercados.ambito.com//riesgopais/variacion')).json();
+  const n = s => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+  return { value: n(j.ultimo), changePercent: n(j.variacion), date: j.fecha, source: 'Ámbito' };
+}
 const prev = await trae(PUB).then(r => r.json()).catch(() => ({}));
+const rp = await riesgo().catch(e => ({ error: e.message }));
 const [nt, ix, mp] = await Promise.all([noticias().catch(e => ({ lista: [], fuentes: [['todas', e.message]] })),
   cotiza(INDICES, ([s, n, d, p], q) => ({ symbol: s, name: n, displaySymbol: d, country: p, source: 'Yahoo Finance', ...q })),
   cotiza(MATERIAS, ([s, n, u, f], q) => ({ symbol: s, name: n, unit: u, source: 'Yahoo Finance', ...q, price: q.price * f, prevClose: q.prevClose * f }))]);
@@ -96,10 +103,12 @@ const sale = {
   noticias: nt.lista.length ? { at: ahora, lista: nt.lista } : prev.noticias || { at: null, lista: [] },
   indices: ix.out.length ? { at: ahora, lista: ix.out } : prev.indices || { at: null, lista: [] },
   materias: mp.out.length ? { at: ahora, lista: mp.out } : prev.materias || { at: null, lista: [] },
-  estado: { noticias: nt.fuentes, indices: ix.err, materias: mp.err },
+  riesgo: rp.value ? { at: ahora, ...rp } : prev.riesgo || null,
+  estado: { riesgo: rp.error || 'ok', noticias: nt.fuentes, indices: ix.err, materias: mp.err },
 };
 mkdirSync('public/datos', { recursive: true });
 writeFileSync('public/datos/tablero.json', JSON.stringify(sale));
 console.log('Noticias', nt.lista.length, JSON.stringify(nt.fuentes));
 console.log('Índices', ix.out.length, ix.err.join(' | '));
+console.log('Riesgo país', JSON.stringify(rp));
 console.log('Materias primas', mp.out.length, mp.err.join(' | '));

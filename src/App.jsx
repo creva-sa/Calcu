@@ -34,6 +34,7 @@ function Config({ dlg }) {
 export default function App() {
   useCalcu(); const [r, setR] = useState(ruta()), dlg = useRef();
   const prev = useRef(r == 'tablero' ? 'inicio' : r);
+  useEffect(() => { const h = document.querySelector('header'); if (!h) return; const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px')); ro.observe(h); return () => ro.disconnect(); }, []);
   useEffect(() => { if (r != 'tablero') prev.current = r; }, [r]);
   useEffect(() => { const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); }, [r]);
   useEffect(() => { const f = () => { setR(ruta()); const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); else scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
