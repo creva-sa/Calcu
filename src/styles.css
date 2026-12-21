@@ -242,3 +242,9 @@ html[data-letra="2"] body{zoom:1.25}
 main{flex:1 0 auto}
 main.vini{display:flex;flex-direction:column;padding-bottom:18px}
 main.vini .panelcab{margin-top:auto}
+
+/* Instructivo plegable */
+.guia{background:var(--p);border:1px solid var(--l);box-shadow:inset 4px 0 var(--ac);padding:0 16px;margin:0 0 16px}
+.guia summary{cursor:pointer;font-weight:700;padding:12px 0;list-style-position:inside}
+.guia ol{margin:0 0 8px;padding-left:22px;display:grid;gap:6px}.guia li{line-height:1.5}
+.guia p{margin:0 0 14px;color:var(--t2);font-size:14px}

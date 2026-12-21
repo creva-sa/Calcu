@@ -18,7 +18,14 @@ export default function Dolar() {
       <h3>{n}</h3><b>{ars(x.v)}</b><span>Compra {ars(x.c)}</span><span>Brecha con el oficial {k == 'oficial' ? '–' : pc(x.v / of - 1)}</span><small>{hora(x.f)}</small></div>; })}</div>
 
 
-    <Cab sub id="calc-mep" t="Calculadora de Dólar MEP" d="Compra del bono en pesos y venta en dólares, con las fórmulas de la planilla. Las celdas con fondo marfil se pueden modificar; al vaciarlas vuelve el dato de mercado." />
+    <Cab sub id="calc-mep" t="Calculadora de Dólar MEP" d="Compra del bono en pesos y venta en dólares, con las fórmulas de la planilla." />
+    <details className="guia" open><summary>Cómo se usa</summary><ol>
+      <li><b>Monto.</b> En “Calcular a partir de” elegí si cargás la cantidad de bonos, los pesos a invertir o los dólares que querés obtener, y escribí el valor en el renglón de abajo.</li>
+      <li><b>Bono y precios.</b> Elegí el bono (AL30 por defecto). Las cotizaciones en pesos y en dólares se completan solas con el mercado: punta vendedora del bono en pesos y punta compradora del bono en dólares. Podés escribir otro precio encima.</li>
+      <li><b>Comisiones.</b> “Arancel compra” es la comisión del bróker al comprar el bono en pesos; “Arancel venta”, la de vender el bono en dólares. Escribí cada porcentaje por separado (por ejemplo, 0,5 para 0,50%). La venta tiene un arancel mínimo en pesos, que se puede bonificar con “SI”. El derecho de mercado se aplica a las dos patas.</li>
+      <li><b>Dólar oficial.</b> “TDC VEND. BNA” pasa a pesos los gastos de la venta en dólares, igual que en la planilla.</li>
+      <li><b>Resultado.</b> “Tipo de cambio compra” es lo que te cuesta cada dólar con todos los gastos (pesos totales ÷ dólares obtenidos). En el resumen se compara con el oficial, la tarjeta, el blue, el MEP y el CCL.</li>
+    </ol><p>Las celdas con fondo marfil se pueden modificar; si borrás una, vuelve el valor automático. “Volver a los valores de mercado” deshace todos los cambios. Lo que modifiques queda guardado en este navegador.</p></details>
     <div className="tres">
       <section className="hoja"><h2>DÓLAR MEP <small>({v.bono})</small></h2><table><tbody>
         <tr className="sub"><th colSpan="2">Compra bonos $</th></tr>
@@ -40,7 +47,8 @@ export default function Dolar() {
         <tr><th><label htmlFor="m_bna">TDC VEND. BNA</label></th><td className="in"><Num id="m_bna" mod={S.mep?.bna != null} value={v.bna} onValue={x => pon('bna', x)} /></td></tr>
         <tr><th><label htmlFor="m_rec">Recargo dólar tarjeta</label></th><td className="in"><Num id="m_rec" fmt="pc" value={v.recargo} onValue={x => pon('recargo', x)} /></td></tr>
         <tr><th>DÓLAR TARJETA</th><td>{ars(v.tarjeta)}</td></tr>
-        <tr><th><label htmlFor="m_ar">ARANCELES</label></th><td className="in"><Num id="m_ar" fmt="pc" value={v.ar} onValue={x => pon('ar', x)} /></td></tr>
+        <tr><th><label htmlFor="m_arc">ARANCEL COMPRA <small>(bono en pesos)</small></label></th><td className="in"><Num id="m_arc" fmt="pc" mod={S.mep?.arC != null} value={v.arC} onValue={x => pon('arC', x)} /></td></tr>
+        <tr><th><label htmlFor="m_arv">ARANCEL VENTA <small>(bono en USD)</small></label></th><td className="in"><Num id="m_arv" fmt="pc" mod={S.mep?.arV != null} value={v.arV} onValue={x => pon('arV', x)} /></td></tr>
         <tr><th><label htmlFor="m_dm">REG DERECHO MERC</label></th><td className="in"><Num id="m_dm" fmt="pc" value={v.dm} onValue={x => pon('dm', x)} /></td></tr>
         <tr><th><label htmlFor="m_min">Arancel mínimo venta ($)</label></th><td className="in"><Num id="m_min" value={v.min} onValue={x => pon('min', x)} /></td></tr>
         <tr><th><label htmlFor="m_bon">Bonificar arancel de venta</label></th><td className="in"><select id="m_bon" value={v.bonif ? 'SI' : 'NO'} onChange={e => pon('bonif', e.target.value == 'SI')}><option>NO</option><option>SI</option></select></td></tr>

@@ -19,17 +19,19 @@ export function implicitos() {
 /* Valores por defecto de la calculadora, tomados del mercado */
 export function mepDef() {
   const b = S.mep?.bono || 'AL30', a = q(b), d = q(b + 'D');
-  return { bono: b, bna: cotiz('oficial')?.v ?? 1645, recargo: .3, px: pos(a.a) || pos(a.c) || 87240, pxu: pos(d.b) || pos(d.c) || 52.82, cant: 10000, ar: .001, dm: .0001000001, min: 30, bonif: false, fv: .9902, modo: 'cant', pesos: 1e6, usd: 1000 };
+  return { bono: b, bna: cotiz('oficial')?.v ?? 1645, recargo: .3, px: pos(a.a) || pos(a.c) || 87240, pxu: pos(d.b) || pos(d.c) || 52.82, cant: 10000, arC: .001, arV: .001, dm: .0001000001, min: 30, bonif: false, fv: .9902, modo: 'cant', pesos: 1e6, usd: 1000 };
 }
 /* Mismas fórmulas y celdas que la planilla */
 export function mep() {
   const o = { ...mepDef(), ...(S.mep || {}) };
+  /* compatibilidad: antes había un solo arancel para compra y venta */
+  if (S.mep?.ar != null) { if (S.mep.arC == null) o.arC = S.mep.ar; if (S.mep.arV == null) o.arV = S.mep.ar; }
   const p8 = o.px / 100, p17 = o.pxu / 100;
   let cant = o.cant;
-  if (o.modo == 'pesos') cant = Math.floor(o.pesos / (p8 * (1 + o.ar + o.dm)));
+  if (o.modo == 'pesos') cant = Math.floor(o.pesos / (p8 * (1 + o.arC + o.dm)));
   if (o.modo == 'usd') cant = Math.ceil(o.usd / p17);
-  const D9 = cant * p8, D10 = D9 * o.ar, D11 = D9 * o.dm, D12 = D9 + D10 + D11;
-  const D18 = cant * p17, D19 = o.bonif ? 0 : Math.max(o.min, D18 * o.ar * o.bna), D20 = D18 * o.dm * o.bna, D21 = D18 * o.ar * o.bna, D23 = D19 + D20 + D21;
+  const D9 = cant * p8, D10 = D9 * o.arC, D11 = D9 * o.dm, D12 = D9 + D10 + D11;
+  const D18 = cant * p17, D19 = o.bonif ? 0 : Math.max(o.min, D18 * o.arV * o.bna), D20 = D18 * o.dm * o.bna, D21 = D18 * o.arV * o.bna, D23 = D19 + D20 + D21;
   const D25 = D12 + D23, D26 = D18, D28 = D25 / D26, G19 = o.px / o.pxu, G23 = G19 * o.fv;
   return { ...o, cant, p8, p17, D9, D10, D11, D12, D18, D19, D20, D21, D23, D25, D26, D28, G19, G23, tarjeta: o.bna * (1 + o.recargo), costo: D28 / G19 - 1 };
 }
