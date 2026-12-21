@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCalcu, S, R, PUB, cambia, reinicia } from './lib/store.js';
-import { actualiza } from './lib/mercado.js';
+import { actualiza, CADA } from './lib/mercado.js';
 import { MENU, NAV } from './menu.js';
 import Inicio from './views/Inicio.jsx';
 import Cauciones from './views/Cauciones.jsx';
@@ -35,7 +35,7 @@ export default function App() {
   useEffect(() => { const f = () => { setR(ruta()); const h = location.hash.slice(1); if (ALIAS[h] && ALIAS[h] != 'fuentes') setTimeout(() => document.getElementById(h)?.scrollIntoView(), 60); else scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.dataset.tema = S.tema; document.documentElement.dataset.letra = S.letra || 0; });
   useEffect(() => { document.title = r == 'inicio' ? 'Calcu' : 'Calcu · ' + MENU.flatMap(x => x[1]).find(x => x[0] == r)[1]; }, [r]);
-  useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, 3e5); return () => clearInterval(i); }, []);
+  useEffect(() => { actualiza(); const i = setInterval(() => { if (!document.hidden) actualiza(); }, CADA.precios), v = () => { if (!document.hidden) actualiza(); }; document.addEventListener('visibilitychange', v); return () => { clearInterval(i); document.removeEventListener('visibilitychange', v); }; }, []);
   const V = VISTAS[r];
   return <>
     <header><a href="#inicio"><b>Calcu</b><span>La calculadora de CREVA</span></a>

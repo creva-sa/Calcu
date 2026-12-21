@@ -17,9 +17,14 @@ export const FUENTES = [
 export const CASAS = { bolsa: 'MEP', contadoconliqui: 'CCL', oficial: 'oficial minorista', mayorista: 'mayorista' };
 
 async function trae(u) { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(u, { signal: c.signal, cache: 'no-store' }); if (!r.ok) throw Error('respondió ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
+/* Precios y dólar: cada minuto. Condiciones de emisión y feriados: cada 15 minutos */
+export const CADA = { precios: 60e3, catalogo: 15 * 60e3 };
+const CAT = ['argd', 'rend', 'fer'];
+let ultCat = 0;
 export async function actualiza() {
   if (R.andando || PUB) return; R.andando = true; avisa(); let bien = 0;
-  await Promise.all(FUENTES.map(async ([id, , u]) => {
+  const todo = Date.now() - ultCat > CADA.catalogo - 5e3; if (todo) ultCat = Date.now();
+  await Promise.all(FUENTES.filter(([id]) => todo || !CAT.includes(id)).map(async ([id, , u]) => {
     try {
       let n = 0;
       if (id == 'fer') { const a = new Date().getFullYear(), l = (await Promise.all([a, a + 1].map(x => trae(u + x)))).flat(); FER.clear(); FOTO.fer.forEach(x => FER.add(x)); l.forEach(x => FER.add(x.fecha)); graba('calcu.fer', [...FER]); n = l.length; }
@@ -37,7 +42,7 @@ export async function actualiza() {
   graba('calcu.datos', D); R.andando = false; avisa();
 }
 const fh = t => new Date(t).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-export const selloTxt = () => PUB ? `Precios del ${fh(FOTO.ts)} (ON: ${fh(FOTO.tsOn)}) · data912 y DolarApi. Se renuevan cada vez que se publica una versión nueva de la página.` : R.andando && D.foto ? 'Trayendo los precios de hoy…' : D.foto ? `Precios guardados del ${fh(FOTO.ts)}: no se pudieron traer los de hoy. Se vuelve a intentar cada 5 minutos.` : `Precios del ${fh(D.ts)} · data912 y DolarApi · se actualizan solos cada 5 minutos.`;
+export const selloTxt = () => PUB ? `Precios del ${fh(FOTO.ts)} (ON: ${fh(FOTO.tsOn)}) · data912 y DolarApi. Se renuevan cada vez que se publica una versión nueva de la página.` : R.andando && D.foto ? 'Trayendo los precios de hoy…' : D.foto ? `Precios guardados del ${fh(FOTO.ts)}: no se pudieron traer los de hoy. Se vuelve a intentar cada minuto.` : `Precios del ${fh(D.ts)} · data912 y DolarApi · se actualizan solos cada minuto.`;
 export const precio = t => { const q = D.q[t]; if (!q) return NaN; const x = S.base == 'a' ? q.a || q.c : S.base == 'b' ? q.b || q.c : q.c || q.a; return x > 0 ? x : NaN; };
 export const tcRef = () => S.tc ?? D.dol[S.casa] ?? NaN;
 
