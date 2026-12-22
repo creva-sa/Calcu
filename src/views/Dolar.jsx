@@ -18,8 +18,8 @@ export default function Dolar() {
       <h3>{n}</h3><b>{ars(x.v)}</b><span>Compra {ars(x.c)}</span><span>Brecha con el oficial {k == 'oficial' ? '–' : pc(x.v / of - 1)}</span><small>{hora(x.f)}</small></div>; })}</div>
 
 
-    <Cab sub id="calc-mep" t="Calculadora de Dólar MEP" d="Compra del bono en pesos y venta en dólares, con las fórmulas de la planilla." />
-    <details className="guia" open><summary>Cómo se usa</summary><ol>
+    <Cab sub id="calc-mep" t="Calculadora de Dólar MEP" />
+    <details className="guia"><summary>Cómo se usa</summary><ol>
       <li><b>Monto.</b> En “Calcular a partir de” elegí si cargás la cantidad de bonos, los pesos a invertir o los dólares que querés obtener, y escribí el valor en el renglón de abajo.</li>
       <li><b>Bono y precios.</b> Elegí el bono (AL30 por defecto). Las cotizaciones en pesos y en dólares se completan solas con el mercado: punta vendedora del bono en pesos y punta compradora del bono en dólares. Podés escribir otro precio encima.</li>
       <li><b>Comisiones.</b> “Arancel compra” es la comisión del bróker al comprar el bono en pesos; “Arancel venta”, la de vender el bono en dólares. Escribí cada porcentaje por separado (por ejemplo, 0,5 para 0,50%). Cada operación paga sus gastos en su moneda: lo que se paga en pesos se suma a los pesos y lo que se cobra en dólares se descuenta de los dólares. La venta tiene un arancel mínimo en pesos, que se puede bonificar con “SI”. El derecho de mercado se aplica a las dos patas. El resumen muestra cuánto pesa cada gasto.</li>
