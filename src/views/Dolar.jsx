@@ -22,8 +22,8 @@ export default function Dolar() {
     <details className="guia" open><summary>Cómo se usa</summary><ol>
       <li><b>Monto.</b> En “Calcular a partir de” elegí si cargás la cantidad de bonos, los pesos a invertir o los dólares que querés obtener, y escribí el valor en el renglón de abajo.</li>
       <li><b>Bono y precios.</b> Elegí el bono (AL30 por defecto). Las cotizaciones en pesos y en dólares se completan solas con el mercado: punta vendedora del bono en pesos y punta compradora del bono en dólares. Podés escribir otro precio encima.</li>
-      <li><b>Comisiones.</b> “Arancel compra” es la comisión del bróker al comprar el bono en pesos; “Arancel venta”, la de vender el bono en dólares. Escribí cada porcentaje por separado (por ejemplo, 0,5 para 0,50%). La venta tiene un arancel mínimo en pesos, que se puede bonificar con “SI”. El derecho de mercado se aplica a las dos patas.</li>
-      <li><b>Dólar oficial.</b> “TDC VEND. BNA” pasa a pesos los gastos de la venta en dólares, igual que en la planilla.</li>
+      <li><b>Comisiones.</b> “Arancel compra” es la comisión del bróker al comprar el bono en pesos; “Arancel venta”, la de vender el bono en dólares. Escribí cada porcentaje por separado (por ejemplo, 0,5 para 0,50%). Cada operación paga sus gastos en su moneda: lo que se paga en pesos se suma a los pesos y lo que se cobra en dólares se descuenta de los dólares. La venta tiene un arancel mínimo en pesos, que se puede bonificar con “SI”. El derecho de mercado se aplica a las dos patas. El resumen muestra cuánto pesa cada gasto.</li>
+      <li><b>Dólar oficial.</b> “TDC VEND. BNA” pasa a dólares el arancel mínimo de la venta en dólares y se usa para comparar con el oficial y la tarjeta.</li>
       <li><b>Venta de dólares.</b> Con “Dólares a vender (venta de USD)” la operación se invierte: se compra el bono en dólares y se vende en pesos. Cargá los dólares que querés vender y la calculadora indica los pesos que vas a recibir y el tipo de cambio de venta con gastos.</li>
       <li><b>Resultado.</b> “Tipo de cambio compra” es lo que te cuesta cada dólar con todos los gastos (pesos totales ÷ dólares obtenidos). En el resumen se compara con el oficial, la tarjeta, el blue, el MEP y el CCL.</li>
     </ol><p>Las celdas con fondo marfil se pueden modificar; si borrás una, vuelve el valor automático. “Volver a los valores de mercado” deshace todos los cambios. Lo que modifiques queda guardado en este navegador.</p></details>
@@ -39,10 +39,10 @@ export default function Dolar() {
         <tr className="sub"><th colSpan="2">Compra bonos $</th></tr>
         {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.px)}{fila('Precio', v.p8)}{fila('Costo parcial operación ARS $', v.D9)}{fila('Arancel', v.D10)}{fila('Rec. Derecho de mercado', v.D11)}{fila('COSTO OPERACIÓN COMPRA', v.D12, 'st')}
         <tr className="sub"><th colSpan="2">Venta bonos USD</th></tr>
-        {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.pxu, undefined, x => 'USD ' + N(x))}{fila('Precio', v.p17, undefined, x => 'USD ' + N(x, 4))}{fila('Costo parcial operación', v.D18, undefined, x => 'USD ' + N(x))}{fila('Arancel', v.D19)}{fila('Rec. Derecho de mercado', v.D20)}{fila('Arancel', v.D21)}{fila('Tipo de cambio $ * 1USD - BNA', v.bna)}{fila('COSTO OPERACIÓN VENTA', v.D23, 'st')}
+        {fila('Cantidad bonos', v.cant, undefined, x => N(x, 0))}{fila('Precio*', v.pxu, undefined, x => 'USD ' + N(x))}{fila('Precio', v.p17, undefined, x => 'USD ' + N(x, 4))}{fila('Monto bruto USD', v.D18, undefined, x => 'USD ' + N(x))}{fila('Arancel', v.D19, undefined, x => 'USD ' + N(x))}{fila('Rec. Derecho de mercado', v.D20, undefined, x => 'USD ' + N(x))}{fila('COSTO OPERACIÓN VENTA', v.D23, 'st', x => 'USD ' + N(x))}
         <tr className="sub"><th colSpan="2">Resultado</th></tr>
-        {fila('GASTOS OPERACIONALES', v.D25)}{fila('DÓLARES OBTENIDOS', v.D26, 'ver', x => 'USD ' + N(x))}{fila('TIPO DE CAMBIO COMPRA', v.D28, 'ama')}
-      </tbody></table><p className="nota">* Precio cada 100 nominales. Como en la planilla, la venta en dólares suma dos líneas de arancel (la primera con mínimo de $ {N(v.min, 0)} y bonificable).</p></section></>}
+        {fila('PESOS PAGADOS (CON GASTOS)', v.D25)}{fila('DÓLARES OBTENIDOS (NETOS DE GASTOS)', v.D26, 'ver', x => 'USD ' + N(x))}{fila('TIPO DE CAMBIO COMPRA', v.D28, 'ama')}
+      </tbody></table><p className="nota">* Precio cada 100 nominales. Los gastos de la compra se suman a los pesos pagados; los de la venta se descuentan de los dólares cobrados (arancel con mínimo de $ {N(v.min, 0)}, pasado a dólares con el BNA, y bonificable).</p></section></>}
 
       <section className="hoja"><h2>PARÁMETROS</h2><table><tbody>
         <tr><th><label htmlFor="m_modo">Calcular a partir de</label></th><td className="in"><select id="m_modo" value={v.modo} onChange={e => pon('modo', e.target.value)}><option value="cant">Cantidad de bonos</option><option value="pesos">Pesos a invertir</option><option value="usd">Dólares a obtener (compra de USD)</option><option value="vender">Dólares a vender (venta de USD)</option></select></td></tr>
@@ -68,12 +68,18 @@ export default function Dolar() {
         <tr><th>TC BRUTO <small>(precio $ / precio USD)</small></th><td>{ars(v.bruto)}</td></tr>
         <tr className="ama"><th>TIPO DE CAMBIO VENTA <small>(con gastos)</small></th><td>{ars(v.tc)}</td></tr>
         <tr><th>Costo de la operación sobre el TC bruto</th><td>{pc(v.costo)}</td></tr>
-        <tr><th>Dólares vendidos <small>(con gastos)</small></th><td>USD {N(v.UT)}</td></tr><tr><th>Pesos obtenidos</th><td>{ars(v.PT)}</td></tr></tbody></table> : <><table className="comp"><caption>Resumen</caption><tbody>
+        <tr className="dsg"><th>Gastos de la compra del bono en USD <small>(arancel + derechos)</small></th><td>USD {N(v.U2 + v.U3)} · {pc(v.gC)}</td></tr>
+        <tr className="dsg"><th>Gastos de la venta del bono en pesos <small>(arancel + derechos)</small></th><td>{ars(v.P2 + v.P3)} · {pc(v.gV)}</td></tr>
+        <tr><th>Dólares vendidos <small>(con gastos)</small></th><td>USD {N(v.UT)}</td></tr><tr><th>Pesos obtenidos <small>(netos de gastos)</small></th><td>{ars(v.PT)}</td></tr>
+        {v.sobra > .005 && <tr><th>Sobrante sin usar <small>(por redondeo de nominales)</small></th><td>USD {N(v.sobra)}</td></tr>}</tbody></table> : <><table className="comp"><caption>Resumen</caption><tbody>
         <tr><th>TC BRUTO <small>(precio $ / precio USD)</small></th><td>{ars(v.G19)}</td></tr>
         <tr className="ama"><th>TIPO DE CAMBIO COMPRA <small>(con gastos)</small></th><td>{ars(v.D28)}</td></tr>
         <tr><th>TIPO DE CAMBIO VENTA</th><td>{ars(v.G23)}</td></tr>
         <tr><th>Costo de la operación sobre el TC bruto</th><td>{pc(v.costo)}</td></tr>
-        <tr><th>Pesos totales</th><td>{ars(v.D25)}</td></tr><tr><th>Dólares obtenidos</th><td>USD {N(v.D26)}</td></tr></tbody></table></>}
+        <tr className="dsg"><th>Gastos de la compra del bono en pesos <small>(arancel + derechos)</small></th><td>{ars(v.D10 + v.D11)} · {pc(v.gC)}</td></tr>
+        <tr className="dsg"><th>Gastos de la venta del bono en USD <small>(arancel + derechos)</small></th><td>USD {N(v.D23)} · {pc(v.gV)}</td></tr>
+        <tr><th>Pesos pagados <small>(con gastos)</small></th><td>{ars(v.D25)}</td></tr><tr><th>Dólares obtenidos <small>(netos de gastos)</small></th><td>USD {N(v.D26)}</td></tr>
+        {v.sobra > .005 && <tr><th>{v.modo == 'pesos' ? 'Pesos sin usar' : 'Dólares de más'} <small>(por redondeo de nominales)</small></th><td>{v.modo == 'pesos' ? ars(v.sobra) : 'USD ' + N(v.sobra)}</td></tr>}</tbody></table></>}
         <table className="comp"><caption>Contra otros dólares</caption><thead><tr><th>Dólar</th><th>Cotización</th><th>{vende ? 'Venta MEP con gastos vs. este' : 'MEP con gastos vs. este'}</th></tr></thead><tbody>
           {ref.filter(x => isFinite(x[1])).map(([n, x]) => <tr key={n}><th>{n}</th><td>{ars(x)}</td><td>{pc((vende ? v.tc : v.D28) / x - 1)}</td></tr>)}</tbody></table>
         <div className="acc"><button className="b2" onClick={() => cambia(() => S.mep = { bono: v.bono, ...(vende ? { modo: 'vender' } : {}) })}>Volver a los valores de mercado</button><BtnCopia txt="Copiar tablas" /></div>
