@@ -2,7 +2,7 @@
 import { useCalcu, S, cambia } from '../lib/store.js';
 import { nd, ds } from '../lib/motor.js';
 import { catalogo, flujos } from '../lib/mercado.js';
-import { BF, VARS_INST, calc, curvaInst } from '../lib/instrumentos.js';
+import { BF, VARS_INST, calc, curvaInst, cortesTIR } from '../lib/instrumentos.js';
 import { N, FMT, fch, fija, hoy } from '../lib/util.js';
 import { Num } from '../components/Campos.jsx';
 import { Cab, Sello, BtnCopia, Formulas } from '../components/Comunes.jsx';
@@ -61,6 +61,10 @@ export default function Instrumento({ g }) {
     </div>
     <Curva titulo={on ? 'Curva de obligaciones negociables' : 'Curvas de bonos en dólares'} desc="TIR de cada instrumento según su duration, con la cotización elegida arriba. Tocá un punto para abrirlo. La tendencia no toma los de menos de 0,25 años."
       spec={{ ...curvaInst(g, R), clic: t => cambia(() => S[g] = t) }} />
+    <div className="rgtir"><label htmlFor={'rg_' + g}>Rangos de TIR para los colores de la curva (cortes en %, separados por punto y coma)</label>
+      <input id={'rg_' + g} type="text" key={cortesTIR(g).join()} defaultValue={cortesTIR(g).map(x => N(x * 100, 2).replace(/,?0+$/, '')).join('; ')}
+        onBlur={e => { const l = e.target.value.split(/[;\s]+/).map(x => parseFloat(x.replace(',', '.')) / 100).filter(isFinite).sort((a, b) => a - b).slice(0, 5); cambia(() => { (S.rangos ??= {})[g] = l; }); }} onKeyDown={e => e.key == 'Enter' && e.target.blur()} />
+      <button type="button" className="b2" onClick={() => cambia(() => { if (S.rangos) delete S.rangos[g]; })}>Valores iniciales</button></div>
     <Formulas hoja="inst" filas={BF} vars={VARS_INST} /></>;
 }
 export { nd };

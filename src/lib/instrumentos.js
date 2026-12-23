@@ -22,9 +22,13 @@ export function calc(g, k, o, px) {
   v.vt = v.residual + v.corrido; v.paridad = v.vt > 0 ? v.precio / v.vt : NaN;
   return v;
 }
+/* Rangos de TIR para colorear las curvas (cortes editables, en tanto por uno) */
+export const CORTES0 = { on: [.06, .08, .1], bono: [.08, .11, .14] };
+export const COL_TIR = ['#2b8a3e', '#82b21b', '#e6a100', '#e8590c', '#c92a2a', '#862e9c'];
+export const cortesTIR = g => (S.rangos?.[g]?.length ? S.rangos[g] : CORTES0[g] || CORTES0.bono).slice(0, 5);
 /* Puntos de la curva TIR contra duration */
 export function curvaInst(g, R) {
   const on = g == 'on', se = on ? [{ n: 'ON en dólares', p: [], fit: 1 }] : [{ n: 'Bonar 2029 a 2041, ley argentina (AL y AE)', p: [], fit: 1 }, { n: 'Global, ley Nueva York (GD)', p: [], fit: 1 }, { n: 'Bonar AO y AN, BOPREAL y propios', p: [] }];
   for (const r of R) se[on || /^(AL|AE)\d/.test(r.t) ? 0 : /^GD\d/.test(r.t) ? 1 : 2].p.push({ t: r.t, et: r.t + (on ? 'O' : ''), n: r.n, x: r.dur, y: r.tir, w: D.q[r.t + 'D']?.v || 0, f: [['TIR', FMT.pc(r.tir)], ['años de duration', N(r.dur)], ['precio en USD', N(r.precio)], ['vencimiento', fch(r.vto)]] });
-  return { series: se, junta: on, sel: S[g], dx: .25, xl: 'Duration (años)', yl: 'TIR' };
+  return { series: se, junta: on, sel: S[g], dx: .25, xl: 'Duration (años)', yl: 'TIR', rangos: cortesTIR(g).length ? { cortes: cortesTIR(g), col: COL_TIR } : null };
 }
