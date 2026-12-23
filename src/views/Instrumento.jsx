@@ -17,7 +17,7 @@ export default function Instrumento({ g }) {
   const v = calc(g, k, o), pb = (c, x) => cambia(() => fija(S.bg[g] ??= {}, c, x));
   const ks = Object.keys(C).sort((a, b) => on ? (C[a].n + a).localeCompare(C[b].n + b) : a.localeCompare(b));
   const [ok, od] = S.orden?.[g] || ['tir', -1];
-  const R = Object.entries(C).map(([t, q]) => { const w = t == k ? v : calc(g, t, q); return { t, n: q.n, vto: q.vto, precio: w.precio, directo: w.directo, tir: w.tir, dur: w.dur }; });
+  const R = Object.entries(C).map(([t, q]) => { const w = t == k ? v : calc(g, t, q); return { t, n: q.n, vto: q.vto, precio: w.precio, directo: w.directo, tir: w.tir, dur: w.dur, paridad: w.paridad }; });
   R.sort((a, b) => { const x = a[ok], y = b[ok]; return typeof x == 'string' ? x.localeCompare(y) * od : (isFinite(x) ? 0 : 1) - (isFinite(y) ? 0 : 1) || (x - y) * od; });
   /* Edición de una celda del flujo: se guarda en valores cada 100 VN */
   const editaFlujo = (i, c, x) => cambia(() => {
@@ -44,7 +44,7 @@ export default function Instrumento({ g }) {
         <tr><th>CANTIDAD DE NOMINALES</th><td>{FMT.n(v.nominales)}</td></tr>
         <tr className="ver"><th>RENDIMIENTO DIRECTO <small>(intereses de 12 meses / capital)</small></th><td>{FMT.pc(v.directo)}</td></tr>
         <tr className="ver"><th>TIR</th><td>{FMT.pc(v.tir)}</td></tr>
-        <tr><th>Duration (años)</th><td>{N(v.dur)}</td></tr><tr><th>Resultado neto al vencimiento</th><td>{FMT.usd(v.res)}</td></tr>
+        <tr><th>Paridad <small>(precio / valor técnico)</small></th><td title={`Valor técnico ${N(v.vt, 3)} c/100 VN: residual ${N(v.residual, 2)} + intereses corridos ${N(v.corrido, 3)}`}>{isFinite(v.paridad) ? N(v.paridad * 100) + '%' : '–'}</td></tr><tr><th>Duration (años)</th><td>{N(v.dur)}</td></tr><tr><th>Resultado neto al vencimiento</th><td>{FMT.usd(v.res)}</td></tr>
       </tbody></table><p className="nota">{cupon}{o.ley ? 'Ley ' + o.ley + '. ' : ''}Flujo: {S.inst[k]?.fl ? 'modificado por vos' : o.src}.</p></section>
         <table className="comp"><caption>TIR según el precio de compra</caption><thead><tr><th>Variación</th><th>Precio</th><th>Rend. directo</th><th>TIR</th></tr></thead>
           <tbody>{[-.05, -.03, -.02, -.01, 0, .01, .02, .03, .05].map(d => { const w = d ? calc(g, k, o, v.precio * (1 + d)) : v; return <tr key={d} className={d ? undefined : 'ver'}><th>{d ? (d > 0 ? '+' : '−') + N(Math.abs(d) * 100, 0) + '%' : 'Actual'}</th><td>{N(w.precio)}</td><td>{FMT.pc(w.directo)}</td><td>{FMT.pc(w.tir)}</td></tr>; })}</tbody></table>
@@ -56,8 +56,8 @@ export default function Instrumento({ g }) {
           <td className="in"><Num aria-label="Amortización" value={x.am || null} onValue={y => editaFlujo(x.i, 2, y)} /></td><td>{N(x.int + x.am)}</td></tr>)}
         <tr className="st"><th colSpan="4">TOTAL</th><td>{N(v.total)}</td></tr></tbody></table></div></section>
       <section className="hoja"><h2>{on ? 'TODAS LAS ON' : 'TODOS LOS BONOS'}</h2><div className="scroll alto"><table className="lista"><thead><tr>
-        {[['t', 'Ticker'], ['n', on ? 'Empresa' : 'Bono'], ['vto', 'Vencimiento'], ['precio', 'Precio USD'], ['directo', 'Directo'], ['tir', 'TIR'], ['dur', 'Dur.']].map(x => <th key={x[0]}><button onClick={() => cambia(() => { (S.orden ??= {})[g] = [x[0], ok == x[0] ? -od : 1]; })}>{x[1]}</button></th>)}</tr></thead>
-        <tbody>{R.map(r => <tr key={r.t} className={r.t == k ? 'act' : undefined}><th><button onClick={() => cambia(() => S[g] = r.t)}>{r.t + (on ? 'O' : '')}</button></th><td>{r.n}</td><td>{fch(r.vto)}</td><td>{N(r.precio)}</td><td>{FMT.pc(r.directo)}</td><td>{FMT.pc(r.tir)}</td><td>{N(r.dur)}</td></tr>)}</tbody></table></div></section>
+        {[['t', 'Ticker'], ['n', on ? 'Empresa' : 'Bono'], ['vto', 'Vencimiento'], ['precio', 'Precio USD'], ['directo', 'Directo'], ['tir', 'TIR'], ['dur', 'Dur.'], ['paridad', 'Paridad']].map(x => <th key={x[0]}><button onClick={() => cambia(() => { (S.orden ??= {})[g] = [x[0], ok == x[0] ? -od : 1]; })}>{x[1]}</button></th>)}</tr></thead>
+        <tbody>{R.map(r => <tr key={r.t} className={r.t == k ? 'act' : undefined}><th><button onClick={() => cambia(() => S[g] = r.t)}>{r.t + (on ? 'O' : '')}</button></th><td>{r.n}</td><td>{fch(r.vto)}</td><td>{N(r.precio)}</td><td>{FMT.pc(r.directo)}</td><td>{FMT.pc(r.tir)}</td><td>{N(r.dur)}</td><td>{isFinite(r.paridad) ? N(r.paridad * 100) + '%' : '–'}</td></tr>)}</tbody></table></div></section>
     </div>
     <Curva titulo={on ? 'Curva de obligaciones negociables' : 'Curvas de bonos en dólares'} desc="TIR de cada instrumento según su duration, con la cotización elegida arriba. Tocá un punto para abrirlo. La tendencia no toma los de menos de 0,25 años."
       spec={{ ...curvaInst(g, R), clic: t => cambia(() => S[g] = t) }} />

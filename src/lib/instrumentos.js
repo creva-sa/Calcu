@@ -15,6 +15,11 @@ export function calc(g, k, o, px) {
   v.t0 = t0; v.neg = neg; v.fut = fut.map(x => ({ d: x[0], i: x[3], int: x[1] * v.nominales / 100, am: x[2] * v.nominales / 100 }));
   const F = [[t0, -v.capital], ...v.fut.map(x => [nd(x.d), x.int + x.am])];
   v.tir = isFinite(v.nominales) && v.capital > 0 ? tirnoper(F) : NaN; v.dur = isFinite(v.tir) ? duracion(F, v.tir, t0) : NaN; v.total = v.fut.reduce((a, x) => a + x.int + x.am, 0); v.res = v.total - v.capital;
+  /* Valor técnico = valor residual (amortizaciones pendientes) + intereses corridos desde el último pago; paridad = precio / valor técnico */
+  const pas = fl.filter(x => nd(x[0]) <= t0), prox = fut[0], ini = pas.at(-1)?.[0] ?? o.desde ?? o.emision;
+  v.residual = fut.reduce((a, x) => a + x[2], 0);
+  v.corrido = prox && ini && nd(prox[0]) > nd(ini) ? prox[1] * Math.min(1, Math.max(0, (t0 - nd(ini)) / (nd(prox[0]) - nd(ini)))) : NaN;
+  v.vt = v.residual + v.corrido; v.paridad = v.vt > 0 ? v.precio / v.vt : NaN;
   return v;
 }
 /* Puntos de la curva TIR contra duration */
