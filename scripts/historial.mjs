@@ -65,6 +65,15 @@ async function main() {
   for (const [t, par] of [['BTC', 'BTCUSDT'], ['ETH', 'ETHUSDT']]) try {
     const v = f => trae(`https://data-api.binance.vision/api/v3/klines?symbol=${par}&interval=1d&limit=1000&startTime=${f}`), t0 = Date.parse(cal[0]), j = [...await v(t0), ...await v(t0 + 1000 * 864e5)]; pone(t, j.map(x => [new Date(x[0]).toISOString().slice(0, 10), +x[4]]));
   } catch (e) { est.error.push(t + ': ' + e.message); }
+  /* ETF de referencia para el comparativo de la cartera: precios en dólares con dividendos (Yahoo, cierre ajustado) */
+  const ref = {};
+  for (const t of ['SPY', 'QQQ', 'SMH', 'XLF', 'XLV']) try {
+    const rq = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${t}?range=5y&interval=1d&includePrePost=false&events=div`, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; CalcuCreva/1.0; +https://creva-sa.github.io/Calcu/)' }, signal: AbortSignal.timeout(20000) }); if (!rq.ok) throw Error('respondió ' + rq.status); const j = (await rq.json()).chart.result[0], off = (j.meta.gmtoffset || 0) * 1000;
+    const v = j.indicators.adjclose?.[0]?.adjclose || j.indicators.quote[0].close, m = new Map(j.timestamp.map((x, i) => [new Date(x * 1000 + off).toISOString().slice(0, 10), v[i]]).filter(x => x[1] > 0));
+    /* sobre el calendario de BYMA: si ese día no operó Wall Street, queda el último cierre */
+    let u = null; const a = cal.map(f => { const x = m.get(f); if (x) u = x; return u == null ? null : +u.toPrecision(7); });
+    if (a.filter(Boolean).length < MIN) throw Error('pocos datos'); ref[t] = a;
+  } catch (e) { est.error.push('Referencia ' + t + ': ' + e.message); }
   /* Lo que data912 no tiene (ON, letras, algunos CEDEAR y bonos): Calcu guarda el cierre en dólares de cada día y lo usa cuando junta MIN_PROPIO ruedas */
   let pr = {}; try { pr = JSON.parse(readFileSync(DIR + '/propio.json')); } catch { /* primera vez */ }
   /* Solo se guarda si el panel es de la última rueda del calendario o de una posterior */
@@ -78,8 +87,8 @@ async function main() {
   for (const t in pr) { const f = Object.entries(pr[t]).sort().filter(x => x[0] >= cal[0]); pr[t] = Object.fromEntries(f); if (!f.length) { delete pr[t]; continue; } if (f.length < MIN_PROPIO || s[t]) continue; const r = indice(t, f.map(([date, c]) => ({ date, c })), () => 1, tipoDe.get(t)); if (r && pone(t, r.out)) maduras++; }
   if (Object.keys(s).length < 100) throw Error('Historial incompleto: ' + Object.keys(s).length + ' activos');
   writeFileSync(DIR + '/propio.json', JSON.stringify(pr));
-  writeFileSync(DIR + '/historial.json', JSON.stringify({ gen: new Date().toISOString(), f: cal, mep: cal.map(mep), s }));
+  writeFileSync(DIR + '/historial.json', JSON.stringify({ gen: new Date().toISOString(), f: cal, mep: cal.map(mep), s, ref }));
   writeFileSync(DIR + '/estado.json', JSON.stringify(est, null, 1));
-  console.log(`Activos con historial: ${Object.keys(s).length} · sin historial: ${est.sinHistorial.length} · errores: ${est.error.length} · cierres propios guardados hoy: ${nuevos} · series propias en uso: ${maduras} · última rueda ${cal.at(-1)}`);
+  console.log(`Activos con historial: ${Object.keys(s).length} · sin historial: ${est.sinHistorial.length} · errores: ${est.error.length} · cierres propios guardados hoy: ${nuevos} · series propias en uso: ${maduras} · referencias: ${Object.keys(ref).join(', ') || 'ninguna'} · última rueda ${cal.at(-1)}`);
 }
 if (process.argv[1]?.endsWith('historial.mjs')) await main();
