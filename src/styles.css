@@ -327,18 +327,3 @@ i.sw.q1,i.sw.q2,i.sw.q3,i.sw.q4,i.sw.q5{display:inline-block;width:12px;height:1
 /* Rangos de TIR en las curvas */
 .rgtir{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-6px 0 18px;padding:10px 14px;background:var(--f);border:1px solid var(--l);font-size:13px}
 .rgtir input{width:180px}
-/* Comparativo de rendimiento */
-.cmp .cmpbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 14px 4px}
-.cmpchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--l);border-radius:999px;font-size:13px;cursor:pointer;background:var(--f,#fff);user-select:none}
-.chip input{margin:0}.chip i,.cmptab th i,.cmptip i{display:inline-block;width:12px;height:4px;border-radius:2px}
-.chip.off{opacity:.5}.chip.fijo{cursor:default;font-weight:700}.chip.nd{opacity:.35;cursor:not-allowed}
-.b2.mini{padding:3px 10px;font-size:12px}
-.cmpgr{position:relative;margin:6px 14px 6px}.cmpgr svg{display:block}
-.cmpgr text{font-size:12px;fill:var(--t2)}.cmpgr text.fin{font-weight:700;font-size:12px}
-.cmpgr .gr{stroke:var(--l);opacity:.7}.cmpgr .cero{stroke:var(--t2)}.cmpgr .guia{stroke:var(--t2);stroke-dasharray:3 3}
-.cmptip{position:absolute;top:8px;background:var(--f,#fff);border:1px solid var(--l);box-shadow:0 2px 8px rgba(0,0,0,.12);padding:6px 9px;font-size:12px;display:grid;gap:2px;pointer-events:none;min-width:180px}
-.cmptab{margin:6px 14px;width:calc(100% - 28px)}.cmptab th i{margin-right:7px;vertical-align:3px}
-.cmptab .sel{background:#eef5e6}.cmptab td.pos{color:#1f7a3a}.cmptab td.neg{color:#b42318}
-.cmptab tr.cart th,.cmptab tr.cart td{font-weight:700}.cmptab tr.apag{opacity:.55}.cmptab tr.dif th,.cmptab tr.dif td{font-size:.92em;color:var(--t2)}
-.cmp .nota{margin:6px 14px 12px}

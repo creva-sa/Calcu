@@ -8,7 +8,6 @@ import { Cab, BtnCopia, Seg } from '../components/Comunes.jsx';
 import { Barras } from '../components/Graficos.jsx';
 import Burbujas from '../components/Burbujas.jsx';
 import Riesgo from '../components/Riesgo.jsx';
-import Comparativo from '../components/Comparativo.jsx';
 
 const Sw = ({ c }) => <i className={'sw k' + c} />;
 const pct = (x, sub) => [['de la cartera', N(x.w * 100) + '%'], ...(sub ? [['del grupo', N(x.wg * 100) + '%']] : []), ['en pesos', '$ ' + N(x.ars)], ['en dólares', 'USD ' + N(x.usd)]];
@@ -78,7 +77,6 @@ export default function Cartera() {
             ...g.subs.map(s => <tr key={g.n + '|' + s.n}><th className="sg">{s.n} <small>{s.t.join(', ')}</small></th><td>{N(s.w * 100)}%</td><td>{N(s.wg * 100)}%</td><td>{N(s.ars)}</td><td>{N(s.usd)}</td></tr>)])}</tbody>
           <tfoot><tr className="st"><th>Total</th><td>100,00%</td><td /><td>{N(A.T)}</td><td>{N(A.TU)}</td></tr></tfoot></table></div></section></div>
       <div className="kgrid kperf"><Burbujas A={{ ...A, G: A.GA }} /><Perfil A={A} /></div>
-      <Comparativo A={A} />
       <Riesgo A={A} />
       <h3>Subgrupos dentro de cada grupo</h3>
       <div className="kmul">{A.GA.map((g, i) => <figure className="curva" id={'kg_' + i} key={g.n}><figcaption><h2>{g.n} · {N(g.w * 100)}% {A.PAS.length ? 'de los activos' : 'de la cartera'}</h2><p>$ {N(g.ars)} · USD {N(g.usd)} · {g.subs.length} subgrupo{g.subs.length > 1 ? 's' : ''}</p></figcaption>
