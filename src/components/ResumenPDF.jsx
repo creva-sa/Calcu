@@ -25,7 +25,7 @@ export default function ResumenPDF({ g, k, v }) {
     try {
       const { armarPDF } = await import('../lib/pdf-cliente.js');
       const fecha = S.bg[g]?.fecha ?? hoy();
-      const doc = armarPDF(its, { cliente: R.cliente, asesor: R.asesor, titulo: R.titulo, fecha });
+      const doc = armarPDF(its, { cliente: R.cliente, asesor: R.asesor, fecha });
       const limpio = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _.-]+/g, '').trim();
       doc.save(['Creva - Resumen renta fija', limpio(R.cliente), fecha].filter(Boolean).join(' - ') + '.pdf');
       setEstado('');
@@ -39,7 +39,6 @@ export default function ResumenPDF({ g, k, v }) {
         <button type="button" className="b1" onClick={agrega}>{yaEsta ? `Actualizar ${etiqueta(g, k)} a ${N(v.nominales, 0)} nominales` : `Agregar ${etiqueta(g, k)} (${N(v.nominales, 0)} nominales)`}</button>
         <label>Cliente<input type="text" value={R.cliente || ''} onChange={e => pon('cliente', e.target.value)} placeholder="Nombre o razón social" /></label>
         <label>Asesor<input type="text" value={R.asesor || ''} onChange={e => pon('asesor', e.target.value)} placeholder="Nombre del asesor" /></label>
-        <label>Título<input type="text" value={R.titulo || ''} onChange={e => pon('titulo', e.target.value)} placeholder="Propuesta de inversión" /></label>
       </div>
       {lista.length ? <div className="scroll"><table className="lista">
         <thead><tr><th>Ticker</th><th>Instrumento</th><th>Nominales</th><th>Precio</th><th>Monto USD</th><th>TIR</th><th /></tr></thead>

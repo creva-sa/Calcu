@@ -20,7 +20,7 @@ export function armarPDF(items, meta) {
   /* Encabezado y pie de cada página */
   const marco = () => {
     const h = 7.5, w = h * LOGO.w / LOGO.h; doc.addImage(LOGO.png, 'PNG', M, 11, w, h);
-    f('normal', 8, GRIS2); doc.text('Resumen de inversión en renta fija', AN - M, 14, { align: 'right' }); doc.text(fecha, AN - M, 18.2, { align: 'right' });
+    f('normal', 9, GRIS2); doc.text(fecha, AN - M, 17, { align: 'right' });
     doc.setDrawColor(...VERDE); doc.setLineWidth(0.8); doc.line(M, 23, AN - M, 23);
     doc.setDrawColor(...LINEA); doc.setLineWidth(0.2); doc.line(M, AL - 14, AN - M, AL - 14);
     f('normal', 7.5, GRIS2); doc.text('Creva · Creamos valor', M, AL - 9.5);
@@ -41,9 +41,7 @@ export function armarPDF(items, meta) {
 
   doc.__marco = { 1: 1 }; marco();
   /* Portada: título y datos del cliente */
-  let y = 36;
-  f('bold', 19); doc.text(meta.titulo || 'Propuesta de inversión', M, y); y += 6.5;
-  f('normal', 9.5, GRIS2); doc.text(`${items.length} ${items.length == 1 ? 'instrumento' : 'instrumentos'} de renta fija · valores en dólares · precios de mercado al ${fecha}`, M, y); y += 7;
+  let y = 32;
   /* Recuadro de datos: solo si se cargó cliente o asesor, y solo con los campos completados */
   const datos = [['Cliente', meta.cliente], ['Asesor', meta.asesor]].filter(([, b]) => String(b || '').trim());
   if (datos.length) {
