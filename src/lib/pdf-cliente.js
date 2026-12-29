@@ -4,7 +4,7 @@ import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { LOGO, POPPINS } from './pdf-recursos.js';
 import { nd, ds, tirnoper, duracion } from './motor.js';
-import { N, FMT, fch } from './util.js';
+import { N, FMT, fch, importa } from './util.js';
 
 const VERDE = [100, 199, 43], VERDE2 = [96, 156, 60], NEGRO = [23, 23, 23], GRIS = [242, 242, 242], GRIS2 = [110, 110, 110], LINEA = [222, 222, 222];
 const M = 16, AN = 210, ANCHO = AN - 2 * M;
@@ -158,8 +158,8 @@ export function armarPDF(items, meta, alto = 297) {
 export async function armarImagen(items, meta) {
   const borrador = armarPDF(items, meta, 3000), alto = Math.ceil(borrador.fin + 22);
   const doc = armarPDF(items, meta, alto);
-  const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  const pdfjs = await importa(() => import('pdfjs-dist'));
+  pdfjs.GlobalWorkerOptions.workerSrc = (await importa(() => import('pdfjs-dist/build/pdf.worker.min.mjs?url'))).default;
   const pdf = await pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise, pag = await pdf.getPage(1);
   const vp = pag.getViewport({ scale: 2.5 }), cv = document.createElement('canvas');
   cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);

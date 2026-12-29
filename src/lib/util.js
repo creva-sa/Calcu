@@ -31,3 +31,13 @@ export async function copiaTablas(btn) {
   try { await navigator.clipboard.writeText(x); } catch { const a = document.createElement('textarea'); a.value = x; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
   const t = btn.textContent; btn.textContent = ok ? 'Copiada, pegala en Excel' : 'No se pudo copiar'; setTimeout(() => btn.textContent = t, 2500);
 }
+/* Carga de módulos bajo demanda. Si la pestaña quedó abierta con una versión vieja y el archivo ya no existe
+   en el servidor (pasa después de cada publicación), recarga la página una vez para tomar la versión nueva */
+export async function importa(fn) {
+  try { const m = await fn(); try { sessionStorage.removeItem('calcu.recarga'); } catch {} return m; }
+  catch (e) {
+    let ya = false; try { ya = !!sessionStorage.getItem('calcu.recarga'); if (!ya) sessionStorage.setItem('calcu.recarga', '1'); } catch {}
+    if (!ya) { location.reload(); throw new Error('Calcu se actualizó: recargando la página…'); }
+    throw new Error('no se pudo cargar una parte de Calcu. Recargá la página (F5) y volvé a intentar.');
+  }
+}

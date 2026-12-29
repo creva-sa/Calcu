@@ -4,7 +4,7 @@ import { S, cambia } from '../lib/store.js';
 import { catalogo } from '../lib/mercado.js';
 import { calc } from '../lib/instrumentos.js';
 import { emisorON } from '../lib/calif.js';
-import { N, FMT, hoy } from '../lib/util.js';
+import { N, FMT, hoy, importa } from '../lib/util.js';
 import { Num } from './Campos.jsx';
 
 const etiqueta = (g, k) => g == 'on' ? k + 'O' : k;
@@ -22,7 +22,7 @@ export default function ResumenPDF({ g, k, v }) {
   const listos = () => lista.filter(x => x.d && isFinite(x.d.v.capital)).map(x => x.d);
   const meta = () => ({ cliente: R.cliente, asesor: R.asesor, fecha: S.bg[g]?.fecha ?? hoy() });
   const nombre = ext => { const limpio = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _.-]+/g, '').trim(); return ['Creva - Resumen renta fija', limpio(R.cliente), meta().fecha].filter(Boolean).join(' - ') + ext; };
-  const corre = async (txt, fn) => { const its = listos(); if (!its.length) return; setEstado(txt); try { await fn(its, await import('../lib/pdf-cliente.js')); } catch (e) { setEstado('No se pudo: ' + e.message); } };
+  const corre = async (txt, fn) => { const its = listos(); if (!its.length) return; setEstado(txt); try { await fn(its, await importa(() => import('../lib/pdf-cliente.js'))); } catch (e) { setEstado('No se pudo: ' + e.message); } };
   const descarga = () => corre('Armando el PDF…', (its, m) => { m.armarPDF(its, meta()).save(nombre('.pdf')); setEstado(''); });
   const imagen = () => corre('Armando la imagen…', async (its, m) => {
     const b = await m.armarImagen(its, meta()), u = URL.createObjectURL(b), a = document.createElement('a');
@@ -34,7 +34,7 @@ export default function ResumenPDF({ g, k, v }) {
     if (!navigator.clipboard?.write || typeof ClipboardItem == 'undefined') { setEstado('Este navegador no permite copiar imágenes: usá "Descargar imagen".'); return; }
     setEstado('Copiando la imagen…');
     try {
-      const prom = import('../lib/pdf-cliente.js').then(m => m.armarImagen(its, meta()));
+      const prom = importa(() => import('../lib/pdf-cliente.js')).then(m => m.armarImagen(its, meta()));
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': prom })]);
       setEstado('Imagen copiada: pegala con Ctrl+V (o Cmd+V).');
     } catch (e) { setEstado('No se pudo copiar la imagen (' + e.message + '). Probá con "Descargar imagen".'); }
