@@ -8,9 +8,9 @@ import { hoy, FMT, N, fch } from './util.js';
 
 export const BF = [['nominales', 'CANTIDAD DE NOMINALES', 'n', 'capital/(precio*(1+comision)/100)'], ['directo', 'RENDIMIENTO DIRECTO (intereses de 12 meses / capital)', 'pc', 'nominales*interes_12m_c100/100/capital', 'ver']];
 export const VARS_INST = ['capital', 'precio', 'comision', 'interes_12m_c100', 'total_c100'];
-/* ON en pesos: el capital se pone en pesos y se compra la especie en pesos (terminada en O); los nominales, el flujo, la TIR y el resultado
+/* ON y bonos en pesos: el capital se pone en pesos y se compra la especie en pesos (terminada en O); los nominales, el flujo, la TIR y el resultado
    quedan en dólares. El capital y el precio en pesos se pasan a dólares con el dólar elegido (por defecto, el de referencia: MEP) */
-export const enPesos = g => g == 'on' && S.bg[g]?.mon == 'ARS';
+export const enPesos = g => (g == 'on' || g == 'bono') && S.bg[g]?.mon == 'ARS';
 export const tcCobro = g => S.bg[g]?.tcc ?? tcRef();
 export function calc(g, k, o, px, vnFijo) {
   const gl = S.bg[g] || {}, ars = enPesos(g), st = S.inst[k] || {}, m = gl.m || 'D', neg = nd(gl.fecha ?? hoy()), t0 = habil(neg, +(gl.liq ?? 1));

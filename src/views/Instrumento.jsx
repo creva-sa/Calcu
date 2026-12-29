@@ -36,10 +36,10 @@ export default function Instrumento({ g }) {
   });
   const cupon = o.cupon != null && !Array.isArray(o.cupon) ? `Cupón ${sinCeros(o.cupon)}% anual${o.frec ? ', ' + ({ 1: 'un pago', 2: 'dos pagos', 4: 'cuatro pagos', 12: 'pagos mensuales' }[o.frec] || o.frec + ' pagos') + (o.frec < 12 ? ' por año' : '') : ''}. ` : Array.isArray(o.cupon) ? 'Cupón escalonado: ' + o.cupon.map(x => sinCeros(x[1]) + '% desde ' + x[0].slice(0, 4)).join(', ') + '. ' : '';
   return <>
-    <Cab t={on ? 'Obligaciones negociables' : 'Bonos'} d={on ? v.ars ? 'ON compradas con pesos: el capital se pone en pesos y el flujo, la TIR y el resultado quedan en dólares.' : 'ON en dólares con flujo de fondos y TIR.' : 'Soberanos en dólares y BOPREAL con flujo de fondos y TIR. Las LECAP y BONCAP están en su sección.'} />
+    <Cab t={on ? 'Obligaciones negociables' : 'Bonos'} d={on ? v.ars ? (on ? 'ON compradas' : 'Bonos comprados') + ' con pesos: el capital se pone en pesos y el flujo, la TIR y el resultado quedan en dólares.' : 'ON en dólares con flujo de fondos y TIR.' : 'Soberanos en dólares y BOPREAL con flujo de fondos y TIR. Las LECAP y BONCAP están en su sección.'} />
     <div className="barra">
       <label className="lbusca" htmlFor="i_sel">Instrumento<Buscador id="i_sel" valor={k} items={items} etiqueta={on ? 'Obligaciones negociables' : 'Bonos'} alElegir={t => cambia(() => S[g] = t)} /></label>
-      {on && <label>Moneda<select id="i_mon" value={v.ars ? 'ARS' : 'USD'} onChange={e => pb('mon', e.target.value == 'ARS' ? 'ARS' : '')}><option value="USD">Dólares</option><option value="ARS">Pesos</option></select></label>}
+      {<label>Moneda<select id="i_mon" value={v.ars ? 'ARS' : 'USD'} onChange={e => pb('mon', e.target.value == 'ARS' ? 'ARS' : '')}><option value="USD">Dólares</option><option value="ARS">Pesos</option></select></label>}
       {v.ars ? <label title="Tipo de cambio con el que se pasan a dólares el capital y el precio en pesos. Por defecto, el dólar de referencia (MEP)">Dólar para pasar los pesos<Num id="i_tcc" value={v.tc0} onValue={x => pb('tcc', x)} /></label> :
       <label>Cotización<select id="i_m" value={gl.m || 'D'} onChange={e => pb('m', e.target.value)}><option value="D">Dólar MEP (D)</option><option value="C">Dólar cable (C)</option><option value="P">Pesos ÷ dólar de referencia</option></select></label>}
       <label>Fecha de negociación<input type="date" id="i_fecha" value={ds(v.neg)} onChange={e => pb('fecha', e.target.value == hoy() ? '' : e.target.value)} /></label>
@@ -47,7 +47,7 @@ export default function Instrumento({ g }) {
       <label>Comisión<Num id="i_com" fmt="pc" value={v.comision} onValue={x => pb('com', x)} /></label>
     </div><Sello />
     <div className="trio duo">
-      <div className="pila"><section className="hoja"><h2>{on ? `ON ${o.n.toUpperCase()} (${v.ars ? o.ars || k + 'O' : k + 'O'})${v.ars ? ' · EN PESOS' : ''}` : k + (gl.m == 'C' ? 'C' : gl.m == 'P' ? '' : 'D')}</h2><table><tbody>
+      <div className="pila"><section className="hoja"><h2>{on ? `ON ${o.n.toUpperCase()} (${v.ars ? o.ars || k + 'O' : k + 'O'})${v.ars ? ' · EN PESOS' : ''}` : v.ars ? `${o.ars || k} · EN PESOS` : k + (gl.m == 'C' ? 'C' : gl.m == 'P' ? '' : 'D')}</h2><table><tbody>
         <tr><th><label htmlFor="i_capital">CAPITAL INICIAL ({v.ars ? '$' : 'USD'})</label></th><td className="in"><Num id="i_capital" value={v.ars ? v.capitalP : v.capital} onValue={x => cambia(() => { const b = S.bg[g] ??= {}; fija(b, v.ars ? 'capitalP' : 'capital', x); delete b.vn; })} /></td></tr>
         {v.ars && <tr><th>Capital en dólares <small>(pesos ÷ dólar elegido)</small></th><td>{FMT.usd(v.capital)}</td></tr>}
         <tr><th>VENCIMIENTO</th><td>{fch(o.vto)}</td></tr>
