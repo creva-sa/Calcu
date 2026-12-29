@@ -35,20 +35,19 @@ export function bullet(a) {
 async function main() {
   const prev = await fetch(PUB, { signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
   const lista = await post('negociable-obligations', { excludeZeroPxAndQty: false, T2: true, T1: false, T0: false });
-  const vistas = new Set(lista.filter(x => x.securityType == 'CORP').map(x => base(x.symbol)));
-  /* Incremental: cada ficha se renueva a las 20 horas; cada corrida trabaja como máximo 150 segundos, con 6 consultas en paralelo */
+  const vistas = new Set(lista.filter(x => x.securityType == 'CORP' && /^[A-Z0-9]{4}O$/.test(x.symbol)).map(x => base(x.symbol)));
+  /* Incremental: cada ficha se renueva a las 20 horas; cada corrida trabaja como máximo 150 segundos, con 3 consultas en paralelo */
   const F = { ...(prev?.fichas || {}) }, t0 = Date.now(), viejo = b => !F[b] || !F[b].t || t0 - F[b].t > 20 * 36e5;
   const cola = [...vistas].filter(viejo).sort((a, b) => (F[a] ? 1 : 0) - (F[b] ? 1 : 0));
   let pedidas = 0, errores = 0;
   const ficha = async b => {
     try {
-      let j = await post('bnown/fichatecnica/especies/general', { symbol: b + 'O' }); pedidas++;
-      if (!j.data?.[0]) { j = await post('bnown/fichatecnica/especies/general', { symbol: b + 'D' }); pedidas++; }
+      const j = await post('bnown/fichatecnica/especies/general', { symbol: b + 'O' }); pedidas++;
       const f = j.data?.[0];
       F[b] = f ? { t: Date.now(), em: f.emisor, cl: f.denominacion, emi: f.fechaEmision?.slice(0, 10), dev: f.fechaDevenganIntereses?.slice(0, 10), vto: f.fechaVencimiento?.slice(0, 10), mon: f.moneda, i: f.interes, a: f.formaAmortizacion, isin: f.codigoIsin, res: f.montoResidual, ley: f.ley || f.paisLey || '' } : { t: Date.now(), sin: 1 };
     } catch (e) { errores++; }
   };
-  await Promise.all(Array.from({ length: 6 }, async () => { while (cola.length && Date.now() - t0 < 150e3) await ficha(cola.shift()); }));
+  await Promise.all(Array.from({ length: 3 }, async () => { while (cola.length && Date.now() - t0 < 150e3) await ficha(cola.shift()); }));
   for (const b in F) if (!vistas.has(b)) delete F[b];
   const hoy = new Date().toISOString().slice(0, 10), on = {}, otras = {};
   for (const [b, f] of Object.entries(F)) {
