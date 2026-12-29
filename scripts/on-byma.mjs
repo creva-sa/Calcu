@@ -32,6 +32,21 @@ export function bullet(a) {
   return /(AL VENC|AL VENVC|UN PAGO AL|UNA CUOTA AL|UN UNICO PAGO|100% AL)/.test(u) && !/CUOTAS|PAGOS,|PAGOS DE|\bDOS\b|\bTRES\b/.test(u);
 }
 
+/* Correcciones verificadas con fuentes públicas cuando la ficha de BYMA trae un dato evidentemente erróneo */
+export const CORRIGE = {
+  FYC1: { vto: '2029-05-11', nota: 'BYMA informa vencimiento 11/10/2202; según el anuncio de la emisión (abogados.com.ar, Bruchou & Funes de Rioja), vence el 11/05/2029, a 36 meses de la emisión' },
+};
+/* Controles de coherencia de la ficha: devuelve el problema o null */
+export function revisa(f) {
+  const a = s => Date.parse(s + 'T00:00:00Z'), e = a(f.emi || f.dev), v = a(f.vto), anios = (v - e) / 315576e5;
+  if (!f.vto || !isFinite(v)) return 'BYMA no informa la fecha de vencimiento';
+  if (!isFinite(e)) return 'BYMA no informa la fecha de emisión';
+  if (v <= e) return 'el vencimiento informado por BYMA es anterior a la emisión';
+  if (anios > 40) return `vencimiento informado por BYMA (${f.vto}) a más de 40 años de la emisión: dato inconsistente`;
+  if (anios < 0.08) return 'plazo de menos de un mes entre emisión y vencimiento: dato inconsistente';
+  if (f.dev && f.emi && Math.abs(a(f.dev) - a(f.emi)) > 400 * 864e5) return 'fecha de devengamiento muy distinta de la emisión';
+  return null;
+}
 async function main() {
   const prev = await fetch(PUB, { signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : null).catch(() => null);
   const lista = await post('negociable-obligations', { excludeZeroPxAndQty: false, T2: true, T1: false, T0: false });
@@ -51,14 +66,33 @@ async function main() {
   for (const b in F) if (!vistas.has(b)) delete F[b];
   const hoy = new Date().toISOString().slice(0, 10), on = {}, otras = {};
   for (const [b, f] of Object.entries(F)) {
-    if (f.sin || !f.vto || f.vto <= hoy) continue;
+    if (f.sin) continue;
+    if (CORRIGE[b]) Object.assign(f, CORRIGE[b], { corr: 1 });
+    const mal = revisa(f);
+    if (mal) { otras[b] = { em: f.em, cl: f.cl, vto: f.vto, mon: f.mon, i: f.i, a: f.a, motivo: mal }; continue; }
+    if (f.vto <= hoy) continue;
     const c = tasa(f.i), fr = frecuencia(f.i, f.a), bu = bullet(f.a), usd = /DOLAR/.test(U(f.mon));
-    if (usd && c != null && bu) on[b] = { n: `${f.em}${f.cl ? ' · ' + f.cl : ''}`.replace(/\s+/g, ' ').trim(), em: f.em, vto: f.vto, emi: f.emi || f.dev, cupon: c, frec: c == 0 ? 0 : fr || 2, sup: c > 0 && !fr ? 1 : 0, isin: f.isin };
+    if (usd && c != null && bu) on[b] = { n: `${f.em}${f.cl ? ' · ' + f.cl : ''}`.replace(/\s+/g, ' ').trim(), em: f.em, vto: f.vto, emi: f.emi || f.dev, cupon: c, frec: c == 0 ? 0 : fr || 2, sup: c > 0 && !fr ? 1 : 0, isin: f.isin, ...(f.corr ? { nota: f.nota } : {}) };
     else otras[b] = { em: f.em, cl: f.cl, vto: f.vto, mon: f.mon, i: f.i, a: f.a, motivo: !usd ? 'no está en dólares' : c == null ? 'tasa variable, escalonada o sin dato' : 'amortiza en cuotas sin fechas en la ficha' };
   }
+  await auditoria(F, on, otras);
   const out = { gen: new Date().toISOString(), pendientes: cola.length, fuente: 'BYMA · open.bymadata.com.ar (ficha técnica)', fichas: F, on, otras };
   mkdirSync('public/datos', { recursive: true });
   writeFileSync('public/datos/on-byma.json', JSON.stringify(out));
   console.log(`ON en BYMA: ${vistas.size} · fichas pedidas: ${pedidas} · pendientes para la próxima corrida: ${cola.length} · errores: ${errores} · armadas: ${Object.keys(on).length} (frecuencia supuesta: ${Object.values(on).filter(x => x.sup).length}) · sin armar: ${Object.keys(otras).length}`);
+}
+/* Auditoría en el registro de la corrida: compara BYMA con el catálogo propio y con rendimientos.co */
+async function auditoria(F, on, otras) {
+  try {
+    const { ONS } = await import('../src/lib/motor.js');
+    const R = await fetch('https://rendimientos.co/api/config', { signal: AbortSignal.timeout(20000) }).then(r => r.json()).catch(() => ({}));
+    const rend = {}; for (const [k, x] of Object.entries(R?.on || R?.ons || {})) rend[x.ticker_d912 ? x.ticker_d912.replace(/D$/, '') : k] = x;
+    const L = [];
+    for (const [b, o] of Object.entries(ONS)) { const f = F[b]; if (!f || f.sin) L.push(`catálogo ${b}: sin ficha en BYMA`); else if (f.vto && f.vto != o.vto) L.push(`catálogo ${b}: vto propio ${o.vto} vs BYMA ${f.vto}`); const c = tasa(f?.i); if (c != null && o.cupon != null && Math.abs(c - o.cupon) > 1e-6) L.push(`catálogo ${b}: cupón propio ${o.cupon} vs BYMA ${c}`); }
+    for (const [b, x] of Object.entries(rend)) { const f = F[b]; if (f && !f.sin && x.vencimiento && f.vto && x.vencimiento.slice(0, 10) != f.vto) L.push(`rendimientos ${b}: vto ${x.vencimiento.slice(0, 10)} vs BYMA ${f.vto}`); }
+    for (const [b, x] of Object.entries(otras)) if (/inconsistente|no informa|anterior|devengamiento/.test(x.motivo)) L.push(`BYMA ${b}: ${x.motivo}`);
+    for (const b in F) if (F[b].corr) L.push(`BYMA ${b}: corregida a mano (${F[b].vto})`);
+    console.log('AUDITORIA ' + L.length + ' observaciones\n' + L.join('\n'));
+  } catch (e) { console.log('AUDITORIA falló: ' + e.message); }
 }
 if (process.argv[1]?.endsWith('on-byma.mjs')) main().catch(e => { console.error('ON BYMA:', e.message); process.exit(0); });

@@ -372,3 +372,13 @@ td.cal{text-align:center;font-weight:700}
 .trio.duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:1280px){.trio.duo>:last-child{grid-column:auto}}
 @media(max-width:820px){.trio.duo{grid-template-columns:minmax(0,1fr)}}
+/* Zoom de las curvas */
+.zoomc{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;padding:8px 14px 4px}
+.zoomc fieldset{border:1px solid var(--l);padding:4px 10px 8px;margin:0;display:flex;gap:8px}
+.zoomc legend{font-size:12px;font-weight:700;padding:0 4px}
+.zoomc label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+.zoomc input{width:86px;text-align:right}
+.zoomc .zb{display:flex;gap:6px}
+.zoomc small{flex-basis:100%;color:var(--t2)}
+.curva svg .zsel{fill:rgba(43,138,62,.12);stroke:#2b8a3e;stroke-dasharray:4 3}
+.curva svg{touch-action:pan-y;user-select:none}

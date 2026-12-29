@@ -57,7 +57,7 @@ export function catalogo(g) {
   /* ON: BYMA es la referencia. Un flujo de rendimientos.co se usa solo si su vencimiento coincide con el de la ficha de BYMA */
   const by = g == 'on' ? D.onb?.on || {} : {};
   for (const k in r || {}) { const x = r[k], t = (g == 'on' && x.ticker_d912 ? x.ticker_d912.replace(/D$/, '') : k); if (o[t] || !Array.isArray(x.flujos)) continue; if (by[t] && x.vencimiento && x.vencimiento.slice(0, 10) != by[t].vto) continue; const fl = separar(x.flujos); if (fl && parejo(fl)) o[t] = { n: x.nombre || t, vto: x.vencimiento, fl, src: 'rendimientos.co', ars: x.flujos && g == 'on' ? t + 'O' : t }; }
-  for (const t in by) if (!o[t]) { const x = by[t]; o[t] = { n: x.n, vto: x.vto, cupon: x.cupon, frec: x.frec || 1, desde: x.emi, base: 360, sup: x.sup, src: 'ficha técnica de BYMA' + (x.sup ? ' (BYMA no informa la frecuencia de pago: se supone semestral)' : ''), byma: 1 }; }
+  for (const t in by) if (!o[t]) { const x = by[t]; o[t] = { n: x.n, vto: x.vto, cupon: x.cupon, frec: x.frec || 1, desde: x.emi, base: 360, sup: x.sup, src: 'ficha técnica de BYMA' + (x.nota ? ' · corregida: ' + x.nota : '') + (x.sup ? " · BYMA no informa la frecuencia de pago: se supone semestral" : ""), byma: 1 }; }
   for (const k in S.propios) if (S.propios[k].g == g) o[k] = { ...S.propios[k], src: 'cargado por vos' };
   const t = nd(hoy()); for (const k in o) if (nd(o[k].vto) <= t && !S.propios[k]) delete o[k];
   return o;
