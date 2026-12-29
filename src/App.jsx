@@ -11,10 +11,11 @@ import Instrumento from './views/Instrumento.jsx';
 import Cartera from './views/Cartera.jsx';
 import Fuentes from './views/Fuentes.jsx';
 import Tablero from './views/Tablero.jsx';
+import Opciones from './views/Opciones.jsx';
 
-const VISTAS = { inicio: Inicio, cauciones: Cauciones, letras: Letras, dolar: Dolar, fci: Fci, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes, tablero: Tablero };
+const VISTAS = { inicio: Inicio, cauciones: Cauciones, letras: Letras, dolar: Dolar, fci: Fci, on: () => <Instrumento g="on" />, bonos: () => <Instrumento g="bono" />, cartera: Cartera, fuentes: Fuentes, tablero: Tablero, opciones: Opciones };
 /* Secciones que ahora viven dentro de otra: el enlace viejo abre la sección y baja hasta ese apartado */
-const ALIAS = { precios: 'fuentes', comparativa: 'cauciones', conversion: 'letras' };
+const ALIAS = { bs: 'opciones', estrategias: 'opciones', precios: 'fuentes', comparativa: 'cauciones', conversion: 'letras' };
 const SOLO = new URLSearchParams(location.search).has('solo');
 const ruta = () => { const r = location.hash.slice(1), v = ALIAS[r] || r; return Object.hasOwn(VISTAS, v) ? v : 'inicio'; };
 /* Ícono de tuerca */
