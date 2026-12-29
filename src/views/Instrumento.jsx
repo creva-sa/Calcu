@@ -47,12 +47,12 @@ export default function Instrumento({ g }) {
     </div><Sello />
     <div className="trio duo">
       <div className="pila"><section className="hoja"><h2>{on ? `ON ${o.n.toUpperCase()} (${v.ars ? o.ars || k + 'O' : k + 'O'})${v.ars ? ' · EN PESOS' : ''}` : k + (gl.m == 'C' ? 'C' : gl.m == 'P' ? '' : 'D')}</h2><table><tbody>
-        <tr><th><label htmlFor="i_capital">CAPITAL INICIAL ({v.ars ? '$' : 'USD'})</label></th><td className="in"><Num id="i_capital" value={v.ars ? v.capitalP : v.capital} onValue={x => pb(v.ars ? 'capitalP' : 'capital', x)} /></td></tr>
+        <tr><th><label htmlFor="i_capital">CAPITAL INICIAL ({v.ars ? '$' : 'USD'})</label></th><td className="in"><Num id="i_capital" value={v.ars ? v.capitalP : v.capital} onValue={x => cambia(() => { const b = S.bg[g] ??= {}; fija(b, v.ars ? 'capitalP' : 'capital', x); delete b.vn; })} /></td></tr>
         {v.ars && <tr><th>Capital en dólares <small>(pesos ÷ dólar elegido)</small></th><td>{FMT.usd(v.capital)}</td></tr>}
         <tr><th>VENCIMIENTO</th><td>{fch(o.vto)}</td></tr>
         <tr><th><label htmlFor="i_precio">PRECIO MERCADO ({v.ars ? '$' : 'USD'} cada 100 VN)</label></th><td className="in"><Num id="i_precio" fmt="p" mod={S.inst[k]?.[v.ars ? 'precioP' : 'precio'] != null} value={v.ars ? v.precioP : v.precio} onValue={x => cambia(() => fija(S.inst[k] ??= {}, v.ars ? 'precioP' : 'precio', x))} /></td></tr>
         {v.ars && <tr><th>Precio equivalente en dólares <small>(cada 100 VN)</small></th><td>{N(v.precio, 3)}</td></tr>}
-        <tr><th>CANTIDAD DE NOMINALES</th><td>{FMT.n(v.nominales)}</td></tr>
+        <tr><th><label htmlFor="i_vn">CANTIDAD DE NOMINALES</label>{v.vnFijo ? <small> (fijada: el capital se recalcula)</small> : null}</th><td className="in"><Num id="i_vn" fmt="n" mod={v.vnFijo} value={v.nominales} onValue={x => pb('vn', x > 0 ? Math.round(x) : undefined)} /></td></tr>
         <tr className="ver"><th>RENDIMIENTO DIRECTO <small>(intereses de 12 meses / capital)</small></th><td>{FMT.pc(v.directo)}</td></tr>
         <tr className="ver"><th>TIR{v.ars ? <small> en dólares</small> : null}</th><td>{FMT.pc(v.tir)}</td></tr>
         {v.ars && <tr><th>Dólar implícito <small>(precio en pesos / precio en USD MEP)</small></th><td>{isFinite(v.tcImp) ? '$ ' + N(v.tcImp) : '–'}</td></tr>}
