@@ -12,6 +12,8 @@ const duracion=(f,r,t0)=>{let p=0,q=0;for(const[t,c]of f)if(c>0){const y=(t-t0)/
 /* Genera el flujo teórico cada 100 VN a partir de las condiciones de emisión.
    o: vto, cupon (número o [[desde,tasa],...]), frec, amort [[fecha,%],...] (vacío = al vencimiento), base 360|365, ancla (fecha de cupón si difiere del vto), desde */
 const flujoDe=o=>{const paso=12/(o.frec||2),anc=o.ancla||o.vto,fs=[];if(o.frec){for(let k=0;;k--){const d=masMeses(anc,k*paso);fs.unshift(d);if(nd(d)<=nd(o.desde||'2026-01-01'))break}for(let k=1;;k++){const d=masMeses(anc,k*paso);if(nd(d)>nd(o.vto))break;fs.push(d)}if(nd(fs.at(-1))<nd(o.vto))fs.push(o.vto)}else fs.push(o.desde||'2026-01-01',o.vto);
+ /* primer cupón irregular: desde la emisión hasta la fecha del primer pago */
+ if(o.primer&&o.emi){const r=fs.filter(d=>nd(d)>=nd(o.primer));fs.length=0;fs.push(o.emi,...r)}
  const am=o.amort&&o.amort.length?o.amort:[[o.vto,o.resid||100]];let res=o.resid||100;const out=[];
  for(let i=1;i<fs.length;i++){const a=fs[i-1],b=fs[i];const c=Array.isArray(o.cupon)?o.cupon.filter(x=>nd(x[0])<=nd(a)).at(-1)[1]:o.cupon||0;const per=o.base==365?(nd(b)-nd(a))/365:dias360(a,b)/360;const A=am.filter(x=>nd(x[0])>nd(a)&&nd(x[0])<=nd(b)).reduce((s,x)=>s+x[1],0);out.push([b,+(res*c/100*per).toFixed(6),+A.toFixed(6)]);res-=A}return out};
 /* Separa interés y amortización cuando la fuente sólo publica el pago total (cada 1 o cada 100 VN) */
@@ -44,6 +46,11 @@ TLCM:['Telecom Argentina','2031-07-18',9.5,2,{amort:tr(['2029-07-18','2030-07-18
 MGCM:['Pampa Energía','2031-09-10',7.95,2],MGCN:['Pampa Energía','2028-10-04',5.75,2,{base:365}],MGCO:['Pampa Energía','2034-12-16',7.875,2],MGCR:['Pampa Energía','2037-11-14',7.75,2],
 PNXC:['Pan American Energy','2032-04-30',8.5,2,{amort:tr(['2030-04-30','2031-04-30','2032-04-30'])}],PN35:['Pan American Energy','2029-09-27',7,2,{base:365}],PN36:['Pan American Energy','2031-11-13',7.25,2,{base:365}],
 VSCR:['Vista Energy','2031-10-10',7.65,2,{amort:tr(['2029-10-10','2030-10-10','2031-10-10'])}],VSCV:['Vista Energy','2033-06-10',8.5,2,{amort:tr(['2031-06-10','2032-06-10','2033-06-10'])}],VSCT:['Vista Energy','2035-12-10',7.625,2,{amort:tr(['2033-12-10','2034-12-10','2035-12-10'])}],VSCP:['Vista Energy','2029-05-03',8,2,{base:365,amort:[['2027-11-03',25],['2028-05-03',25],['2028-11-03',25],['2029-05-03',25]]}],
+EAC4:['MSU Green Energy · Clase 4','2036-06-16',9.75,2,{amort:tr(['2034-06-16','2035-06-16','2036-06-16']),desde:'2026-06-16'}],
+VSCX:['Vista Energy · Clase XXXI','2038-04-08',7.875,2,{amort:tr(['2036-04-08','2037-04-08','2038-04-08']),desde:'2026-04-08'}],
+DNCA:['Edenor · Clase 10','2033-04-28',9.5,2,{amort:tr(['2031-04-28','2032-04-28','2033-04-28'],[33.33,33.33,33.34]),desde:'2026-04-28'}],
+TTCA:['Tecpetrol · Clase 10','2033-01-22',7.625,2,{amort:tr(['2031-01-22','2032-01-22','2033-01-22'])}],
+PLC7:['Pluspetrol · Clase 7','2037-09-30',7.55,2,{amort:tr(['2035-09-30','2036-09-30','2037-09-30']),emi:'2026-06-30',primer:'2027-03-30'}],
 IRCP:['IRSA','2035-03-31',8,2,{amort:tr(['2033-03-31','2034-03-31','2035-03-31'])}],IRCN:['IRSA','2027-10-23',5.75,2,{base:365,ancla:'2027-07-23'}],IRCO:['IRSA','2029-10-23',7.25,2,{base:365,ancla:'2029-07-23'}],
 PLC1:['Pluspetrol','2028-01-27',6,2,{base:365,ancla:'2027-10-27'}],PLC2:['Pluspetrol','2030-01-27',7.5,2],PLC4:['Pluspetrol','2032-05-30',8.5,2],PLC5:['Pluspetrol','2031-05-18',8.125,2],
 TSC4:['TGS','2035-11-20',7.75,2],TTCD:['Tecpetrol','2030-11-03',7.625,2],TTC8:['Tecpetrol','2027-10-24',5,2,{base:365}],TTCB:['Tecpetrol','2027-10-16',6.5,2,{base:365}],
