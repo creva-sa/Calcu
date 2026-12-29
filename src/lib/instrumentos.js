@@ -12,13 +12,13 @@ export const VARS_INST = ['capital', 'precio', 'comision', 'interes_12m_c100', '
    quedan en dólares. El capital y el precio en pesos se pasan a dólares con el dólar elegido (por defecto, el de referencia: MEP) */
 export const enPesos = g => g == 'on' && S.bg[g]?.mon == 'ARS';
 export const tcCobro = g => S.bg[g]?.tcc ?? tcRef();
-export function calc(g, k, o, px) {
+export function calc(g, k, o, px, vnFijo) {
   const gl = S.bg[g] || {}, ars = enPesos(g), st = S.inst[k] || {}, m = gl.m || 'D', neg = nd(gl.fecha ?? hoy()), t0 = habil(neg, +(gl.liq ?? 1));
   const tc0 = ars ? tcCobro(g) : 1, capP = ars ? gl.capitalP ?? 1e6 : NaN;
   const pr = px ?? (ars ? st.precioP ?? precioDe(simbolo(g, k, o, 'P')) : st.precio ?? cotiza(g, k, o, m));
   const fl = flujos(k, o), fut = fl.map((x, i) => [...x, i]).filter(x => nd(x[0]) > t0); const s12 = fut.filter(x => nd(x[0]) <= t0 + 365).reduce((a, x) => a + x[1], 0);
   /* Nominales fijados por el usuario: el capital pasa a ser nominales × precio × (1 + comisión) / 100 */
-  const vn = gl.vn > 0 ? gl.vn : null, com = gl.com ?? 0, capU = vn ? vn * (ars ? pr / tc0 : pr) * (1 + com) / 100 : null;
+  const vn = vnFijo > 0 ? vnFijo : gl.vn > 0 ? gl.vn : null, com = gl.com ?? 0, capU = vn ? vn * (ars ? pr / tc0 : pr) * (1 + com) / 100 : null;
   const v = aplica('inst', BF, { capital: vn ? capU : ars ? capP / tc0 : gl.capital ?? (g == 'on' ? 1000 : 10000), precio: ars ? pr / tc0 : pr, comision: gl.com ?? 0, interes_12m_c100: s12, total_c100: fut.reduce((a, x) => a + x[1] + x[2], 0) });
   v.ars = ars; v.tc0 = tc0; v.t0 = t0; v.neg = neg; v.fut = fut.map(x => ({ d: x[0], i: x[3], int: x[1] * v.nominales / 100, am: x[2] * v.nominales / 100 }));
   const F = [[t0, -v.capital], ...v.fut.map(x => [nd(x.d), x.int + x.am])];

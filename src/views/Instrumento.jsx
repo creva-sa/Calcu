@@ -8,6 +8,7 @@ import { Num } from '../components/Campos.jsx';
 import { Cab, Sello, BtnCopia, Formulas } from '../components/Comunes.jsx';
 import { Curva } from '../components/Graficos.jsx';
 import Buscador from '../components/Buscador.jsx';
+import ResumenPDF from '../components/ResumenPDF.jsx';
 import { emisorON, categoria, CATS, NOTAS } from '../lib/calif.js';
 
 const sinCeros = x => N(x, 3).replace(/,?0+$/, '');
@@ -68,6 +69,7 @@ export default function Instrumento({ g }) {
           <td className="in"><Num aria-label="Amortización" value={x.am || null} onValue={y => editaFlujo(x.i, 2, y)} /></td><td>{N(x.int + x.am)}</td></tr>)}
         <tr className="st"><th colSpan="4">TOTAL</th><td>{N(v.total)}</td></tr></tbody></table></div></section>
     </div>
+      <ResumenPDF g={g} k={k} v={v} />
       <section className="hoja todas"><h2>{on ? 'TODAS LAS ON' : 'TODOS LOS BONOS'}</h2>{on && <FiltroCal C={C} fc={fc} />}<div className="scroll alto"><table className="lista"><thead><tr>
         {[['t', 'Ticker'], ['n', on ? 'Empresa' : 'Bono'], ['vto', 'Vencimiento'], ['precio', v.ars ? 'Precio $' : 'Precio USD'], ['directo', 'Directo'], ['tir', 'TIR'], ['dur', 'Dur.'], ['paridad', 'Paridad'], ...(on ? [['calo', 'Calif.']] : [])].map(x => <th key={x[0]}><button onClick={() => cambia(() => { (S.orden ??= {})[g] = [x[0], ok == x[0] ? -od : 1]; })}>{x[1]}</button></th>)}</tr></thead>
         <tbody>{R.map(r => <tr key={r.t} className={r.t == k ? 'act' : undefined}><th><button onClick={() => cambia(() => S[g] = r.t)}>{r.t + (on ? 'O' : '')}</button></th><td>{r.n}</td><td>{fch(r.vto)}</td><td>{N(r.precio)}</td><td>{FMT.pc(r.directo)}</td><td>{FMT.pc(r.tir)}</td><td>{N(r.dur)}</td><td>{isFinite(r.paridad) ? N(r.paridad * 100) + '%' : '–'}</td>{on && <td className="cal" title={r.cf ? 'Fuente: ' + r.cf : 'Sin calificación cargada'}>{r.cal || '–'}</td>}</tr>)}</tbody></table></div></section>

@@ -392,3 +392,10 @@ td.cal{text-align:center;font-weight:700}
 .busl li.act{background:var(--sub)}
 .busl li.sel b{color:var(--link)}
 .busl li.nada{display:block;cursor:default;color:var(--t2)}
+/* Resumen para el cliente (PDF) */
+.hoja.rpdf{margin-top:16px}
+.rpdf-c{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.rpdf-b{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}
+.rpdf-b label{display:flex;flex-direction:column;font-size:12px;gap:3px}
+.rpdf-b input{width:220px}
+.rpdf .lista td.in input{width:110px;text-align:right}
