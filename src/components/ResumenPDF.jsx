@@ -24,8 +24,8 @@ export default function ResumenPDF({ g, k, v }) {
     setEstado('Armando el PDF…');
     try {
       const { armarPDF } = await import('../lib/pdf-cliente.js');
-      const fecha = S.bg[g]?.fecha ?? hoy(), liq = +(S.bg[g]?.liq ?? 1) == 0 ? 'Contado inmediato' : '24 h';
-      const doc = armarPDF(its, { cliente: R.cliente, asesor: R.asesor, titulo: R.titulo, fecha, liq });
+      const fecha = S.bg[g]?.fecha ?? hoy();
+      const doc = armarPDF(its, { cliente: R.cliente, asesor: R.asesor, titulo: R.titulo, fecha });
       const limpio = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _.-]+/g, '').trim();
       doc.save(['Creva - Resumen renta fija', limpio(R.cliente), fecha].filter(Boolean).join(' - ') + '.pdf');
       setEstado('');

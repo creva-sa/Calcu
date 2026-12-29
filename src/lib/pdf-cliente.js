@@ -44,9 +44,9 @@ export function armarPDF(items, meta) {
   let y = 36;
   f('bold', 19); doc.text(meta.titulo || 'Propuesta de inversión', M, y); y += 6.5;
   f('normal', 9.5, GRIS2); doc.text(`${items.length} ${items.length == 1 ? 'instrumento' : 'instrumentos'} de renta fija · valores en dólares · precios de mercado al ${fecha}`, M, y); y += 7;
-  const datos = [['Cliente', meta.cliente || '—'], ['Asesor', meta.asesor || '—'], ['Fecha de valuación', fecha], ['Liquidación', meta.liq || '—']];
+  const datos = [['Cliente', meta.cliente || '—'], ['Asesor', meta.asesor || '—'], ['Fecha de valuación', fecha]];
   doc.setFillColor(...GRIS); doc.roundedRect(M, y, ANCHO, 15, 2, 2, 'F');
-  const cw = [0.40, 0.24, 0.20, 0.16].map(p => p * (ANCHO - 10)); let cx = M + 5;
+  const cw = [0.46, 0.30, 0.24].map(p => p * (ANCHO - 10)); let cx = M + 5;
   datos.forEach(([a, b], i) => { f('normal', 7.5, VERDE2); doc.text(a.toUpperCase(), cx, y + 5.6); f('medium', 9.5); let t = String(b); while (doc.getTextWidth(t) > cw[i] - 3 && t.length > 4) t = t.slice(0, -2).trimEnd() + '…'; doc.text(t, cx, y + 10.8); cx += cw[i]; });
   y += 22;
 
@@ -107,7 +107,18 @@ export function armarPDF(items, meta) {
   }
 
   /* Flujo de fondos por fecha */
-  y = libre(y); y = titulo('Flujo de fondos (USD)', y) + 1;
+  /* Aclaraciones */
+  const notas = [
+    `Valores estimados con precios de mercado del ${fecha} y las condiciones de emisión de cada instrumento. Los montos pueden variar según el precio efectivo de compra, la comisión y los gastos del agente.`,
+    'La TIR supone que el instrumento se conserva hasta el vencimiento y que todos los pagos se cobran en tiempo y forma. La TIR de la cartera surge del flujo consolidado.',
+    'Este resumen tiene fines informativos y no constituye una oferta ni una recomendación personalizada de compra o venta. Rendimientos pasados no garantizan rendimientos futuros.',
+  ];
+  f('normal', 7.2); const lin = notas.map(t => doc.splitTextToSize(t, ANCHO - 10)), alto = 9 + lin.reduce((a, l) => a + l.length * 3.4 + 1.2, 0);
+  y = Math.max(y, AL - 22 - alto); y = libre(y, alto); doc.setFillColor(...GRIS); doc.roundedRect(M, y, ANCHO, alto, 2, 2, 'F'); f('bold', 8); doc.text('Aclaraciones', M + 5, y + 5.5); let yy = y + 10;
+  f('normal', 7.2, GRIS2); for (const l of lin) { doc.text(l, M + 5, yy); yy += l.length * 3.4 + 1.2; }
+
+  /* El flujo de fondos empieza siempre en una hoja nueva */
+  doc.addPage(); doc.__marco[doc.getCurrentPageInfo().pageNumber] = 1; marco(); y = 34; y = titulo('Flujo de fondos (USD)', y) + 1;
   tabla({
     head: [['Fecha de pago', 'Instrumento', 'Ticker', 'Renta', 'Amortización', 'R + A']],
     body: filas.map(r => [fch(ds(r.d)), r.it.nombre, r.it.et, N(r.int), N(r.am), N(r.int + r.am)]),
@@ -127,16 +138,6 @@ export function armarPDF(items, meta) {
     didParseCell: d => { if (d.section != 'body' && d.column.index >= 2) d.cell.styles.halign = 'right'; }
   });
   y = doc.lastAutoTable.finalY + 9;
-
-  /* Aclaraciones */
-  const notas = [
-    `Valores estimados con precios de mercado del ${fecha} y las condiciones de emisión de cada instrumento. Los montos pueden variar según el precio efectivo de compra, la comisión y los gastos del agente.`,
-    'La TIR supone que el instrumento se conserva hasta el vencimiento y que todos los pagos se cobran en tiempo y forma. La TIR de la cartera surge del flujo consolidado.',
-    'Este resumen tiene fines informativos y no constituye una oferta ni una recomendación personalizada de compra o venta. Rendimientos pasados no garantizan rendimientos futuros.',
-  ];
-  f('normal', 7.2); const lin = notas.map(t => doc.splitTextToSize(t, ANCHO - 10)), alto = 9 + lin.reduce((a, l) => a + l.length * 3.4 + 1.2, 0);
-  y = libre(y, alto); doc.setFillColor(...GRIS); doc.roundedRect(M, y, ANCHO, alto, 2, 2, 'F'); f('bold', 8); doc.text('Aclaraciones', M + 5, y + 5.5); let yy = y + 10;
-  f('normal', 7.2, GRIS2); for (const l of lin) { doc.text(l, M + 5, yy); yy += l.length * 3.4 + 1.2; }
 
   /* Numeración de páginas */
   const n = doc.getNumberOfPages();
