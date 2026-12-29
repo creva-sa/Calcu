@@ -7,12 +7,13 @@ import { nd, ds, tirnoper, duracion } from './motor.js';
 import { N, FMT, fch } from './util.js';
 
 const VERDE = [100, 199, 43], VERDE2 = [96, 156, 60], NEGRO = [23, 23, 23], GRIS = [242, 242, 242], GRIS2 = [110, 110, 110], LINEA = [222, 222, 222];
-const M = 16, AN = 210, AL = 297, ANCHO = AN - 2 * M;
+const M = 16, AN = 210, ANCHO = AN - 2 * M;
 const usd = x => isFinite(x) ? 'USD ' + N(x) : '–', num = x => isFinite(x) ? N(x) : '–', pc = x => isFinite(x) ? FMT.pc(x) : '–';
 
 /* items: [{ t, et, nombre, emisor, calif, vto, cupon, v }] con v = resultado de calc (montos en USD) */
-export function armarPDF(items, meta) {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+/* alto: alto de la hoja en mm (A4 por defecto). Para la imagen se arma una sola hoja larga, sin cortes */
+export function armarPDF(items, meta, alto = 297) {
+  const AL = alto, doc = new jsPDF({ unit: 'mm', format: alto == 297 ? 'a4' : [AN, alto] });
   for (const [w, n] of [['400', 'normal'], ['600', 'bold'], ['500', 'medium']]) { doc.addFileToVFS(`Poppins-${w}.ttf`, POPPINS[w]); doc.addFont(`Poppins-${w}.ttf`, 'Poppins', n); }
   const f = (est = 'normal', tam = 9, col = NEGRO) => { doc.setFont('Poppins', est); doc.setFontSize(tam); doc.setTextColor(...col); };
   const fecha = fch(meta.fecha);
@@ -26,7 +27,7 @@ export function armarPDF(items, meta) {
     f('normal', 7.5, GRIS2); doc.text('Creva · Creamos valor', M, AL - 9.5);
   };
   const titulo = (txt, y) => { doc.setFillColor(...VERDE); doc.rect(M, y - 3.6, 1.2, 4.6, 'F'); f('bold', 11.5); doc.text(txt, M + 3.5, y); return y + 4; };
-  const libre = (y, h = 30) => { if (y + h > AL - 20) { doc.addPage(); doc.__marco[doc.getCurrentPageInfo().pageNumber] = 1; marco(); return 32; } return y; };
+  const libre = (y, h = 30) => { if (alto == 297 && y + h > AL - 20) { doc.addPage(); doc.__marco[doc.getCurrentPageInfo().pageNumber] = 1; marco(); return 32; } return y; };
 
   /* Totales de la cartera */
   const F = new Map(), filas = [];
@@ -148,6 +149,21 @@ export function armarPDF(items, meta) {
 
   /* Numeración de páginas */
   const n = doc.getNumberOfPages();
-  for (let i = 1; i <= n; i++) { doc.setPage(i); f('normal', 7.5, GRIS2); doc.text(`Página ${i} de ${n}`, AN - M, AL - 9.5, { align: 'right' }); }
+  if (alto == 297) for (let i = 1; i <= n; i++) { doc.setPage(i); f('normal', 7.5, GRIS2); doc.text(`Página ${i} de ${n}`, AN - M, AL - 9.5, { align: 'right' }); }
+  doc.fin = doc.lastAutoTable?.finalY ?? 0;
   return doc;
+}
+
+/* Imagen PNG del resumen: una hoja continua del largo justo, dibujada con pdf.js a 2,5 px por punto */
+export async function armarImagen(items, meta) {
+  const borrador = armarPDF(items, meta, 3000), alto = Math.ceil(borrador.fin + 22);
+  const doc = armarPDF(items, meta, alto);
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  const pdf = await pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise, pag = await pdf.getPage(1);
+  const vp = pag.getViewport({ scale: 2.5 }), cv = document.createElement('canvas');
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  await pag.render({ canvasContext: cx, viewport: vp }).promise;
+  return await new Promise(r => cv.toBlob(r, 'image/png'));
 }

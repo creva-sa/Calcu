@@ -19,17 +19,25 @@ export default function ResumenPDF({ g, k, v }) {
   const yaEsta = R.items.some(it => it.g == g && it.k == k);
   const agrega = () => cambia(() => { const vn = Math.max(1, Math.round(v.nominales || 0)); const i = R.items.findIndex(it => it.g == g && it.k == k); if (i >= 0) R.items[i].vn = vn; else R.items.push({ g, k, vn }); });
   const pon = (c, x) => cambia(() => { if (x) R[c] = x; else delete R[c]; });
-  const descarga = async () => {
-    const its = lista.filter(x => x.d && isFinite(x.d.v.capital)).map(x => x.d); if (!its.length) return;
-    setEstado('Armando el PDF…');
+  const listos = () => lista.filter(x => x.d && isFinite(x.d.v.capital)).map(x => x.d);
+  const meta = () => ({ cliente: R.cliente, asesor: R.asesor, fecha: S.bg[g]?.fecha ?? hoy() });
+  const nombre = ext => { const limpio = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _.-]+/g, '').trim(); return ['Creva - Resumen renta fija', limpio(R.cliente), meta().fecha].filter(Boolean).join(' - ') + ext; };
+  const corre = async (txt, fn) => { const its = listos(); if (!its.length) return; setEstado(txt); try { await fn(its, await import('../lib/pdf-cliente.js')); } catch (e) { setEstado('No se pudo: ' + e.message); } };
+  const descarga = () => corre('Armando el PDF…', (its, m) => { m.armarPDF(its, meta()).save(nombre('.pdf')); setEstado(''); });
+  const imagen = () => corre('Armando la imagen…', async (its, m) => {
+    const b = await m.armarImagen(its, meta()), u = URL.createObjectURL(b), a = document.createElement('a');
+    a.href = u; a.download = nombre('.png'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); setEstado('');
+  });
+  /* El portapapeles recibe la promesa de la imagen dentro del mismo clic (Chrome y Safari lo exigen) */
+  const copia = async () => {
+    const its = listos(); if (!its.length) return;
+    if (!navigator.clipboard?.write || typeof ClipboardItem == 'undefined') { setEstado('Este navegador no permite copiar imágenes: usá "Descargar imagen".'); return; }
+    setEstado('Copiando la imagen…');
     try {
-      const { armarPDF } = await import('../lib/pdf-cliente.js');
-      const fecha = S.bg[g]?.fecha ?? hoy();
-      const doc = armarPDF(its, { cliente: R.cliente, asesor: R.asesor, fecha });
-      const limpio = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _.-]+/g, '').trim();
-      doc.save(['Creva - Resumen renta fija', limpio(R.cliente), fecha].filter(Boolean).join(' - ') + '.pdf');
-      setEstado('');
-    } catch (e) { setEstado('No se pudo armar el PDF: ' + e.message); }
+      const prom = import('../lib/pdf-cliente.js').then(m => m.armarImagen(its, meta()));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': prom })]);
+      setEstado('Imagen copiada: pegala con Ctrl+V (o Cmd+V).');
+    } catch (e) { setEstado('No se pudo copiar la imagen (' + e.message + '). Probá con "Descargar imagen".'); }
   };
   return <section className="hoja rpdf" aria-labelledby="rpdf_t">
     <h2 id="rpdf_t">RESUMEN PARA EL CLIENTE (PDF)</h2>
@@ -51,6 +59,8 @@ export default function ResumenPDF({ g, k, v }) {
       </table></div> : <p className="nota">Todavía no agregaste instrumentos.</p>}
       <div className="rpdf-b">
         <button type="button" className="b1" disabled={!lista.length} onClick={descarga}>Descargar PDF</button>
+        <button type="button" className="b2" disabled={!lista.length} onClick={imagen}>Descargar imagen</button>
+        <button type="button" className="b2" disabled={!lista.length} onClick={copia}>Copiar imagen</button>
         {lista.length ? <button type="button" className="b2" onClick={() => cambia(() => { R.items = []; })}>Vaciar la lista</button> : null}
         {estado && <span role="status">{estado}</span>}
       </div>
