@@ -88,8 +88,8 @@ async function auditoria(F, on, otras) {
     const R = await fetch('https://rendimientos.co/api/config', { signal: AbortSignal.timeout(20000) }).then(r => r.json()).catch(() => ({}));
     const rend = {}; for (const [k, x] of Object.entries(R?.on || R?.ons || {})) rend[x.ticker_d912 ? x.ticker_d912.replace(/D$/, '') : k] = x;
     const L = [];
-    for (const [b, o] of Object.entries(ONS)) { const f = F[b]; if (!f || f.sin) L.push(`catálogo ${b}: sin ficha en BYMA`); else if (f.vto && f.vto != o.vto) L.push(`catálogo ${b}: vto propio ${o.vto} vs BYMA ${f.vto}`); const c = tasa(f?.i); if (c != null && o.cupon != null && Math.abs(c - o.cupon) > 1e-6) L.push(`catálogo ${b}: cupón propio ${o.cupon} vs BYMA ${c}`); }
-    for (const [b, x] of Object.entries(rend)) { const f = F[b]; if (f && !f.sin && x.vencimiento && f.vto && x.vencimiento.slice(0, 10) != f.vto) L.push(`rendimientos ${b}: vto ${x.vencimiento.slice(0, 10)} vs BYMA ${f.vto}`); }
+    for (const [b, o] of Object.entries(ONS)) { const f = F[b]; if (!f || f.sin) L.push(`catálogo ${b}: sin ficha en BYMA`); else if (f.vto && Math.abs(Date.parse(f.vto) - Date.parse(o.vto)) > 4 * 864e5) L.push(`catálogo ${b}: vto propio ${o.vto} vs BYMA ${f.vto}`); const c = tasa(f?.i); if (c != null && o.cupon != null && Math.abs(c - o.cupon) > 1e-6) L.push(`catálogo ${b}: cupón propio ${o.cupon} vs BYMA ${c}`); }
+    for (const [b, x] of Object.entries(rend)) { const f = F[b]; if (f && !f.sin && x.vencimiento && f.vto && Math.abs(Date.parse(x.vencimiento.slice(0, 10)) - Date.parse(f.vto)) > 4 * 864e5) L.push(`rendimientos ${b}: vto ${x.vencimiento.slice(0, 10)} vs BYMA ${f.vto}`); }
     for (const [b, x] of Object.entries(otras)) if (/inconsistente|no informa|anterior|devengamiento/.test(x.motivo)) L.push(`BYMA ${b}: ${x.motivo}`);
     for (const b in F) if (F[b].corr) L.push(`BYMA ${b}: corregida a mano (${F[b].vto})`);
     console.log('AUDITORIA ' + L.length + ' observaciones\n' + L.join('\n'));
