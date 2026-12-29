@@ -92,7 +92,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,su
 .barra{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:0 0 10px}
 .barra label{display:grid;gap:3px;font-size:13px;color:var(--t2)}.barra .chk{display:flex;align-items:center;gap:8px;height:40px;font-size:14px;color:var(--t)}
 .barra input:not([type=checkbox]),.barra select,dialog select{height:40px;border:1px solid var(--l);border-radius:6px;background:var(--p);color:var(--t);font:inherit;font-size:15px;padding:0 10px;max-width:100%}
-.barra input:not([type=checkbox]){width:150px}.barra .ancho input{width:min(420px,86vw)}.barra input[inputmode]{background:var(--in)}#i_sel{width:min(290px,86vw)}
+.barra input:not([type=checkbox]){width:150px}.barra .ancho input{width:min(420px,86vw)}.barra input[inputmode]{background:var(--in)}#i_sel{width:min(360px,86vw)}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--v)}
 .b1,.b2{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:6px;border:1px solid var(--l);background:var(--p);color:var(--t);font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
 .b1{background:var(--v);border-color:var(--v);color:#171717;font-weight:600}.b2:hover{border-color:var(--link)}
@@ -382,3 +382,13 @@ td.cal{text-align:center;font-weight:700}
 .zoomc small{flex-basis:100%;color:var(--t2)}
 .curva svg .zsel{fill:rgba(43,138,62,.12);stroke:#2b8a3e;stroke-dasharray:4 3}
 .curva svg{touch-action:pan-y;user-select:none}
+/* Buscador de instrumentos */
+.busca{position:relative}
+.busca input{width:100%}
+.busl{position:absolute;z-index:30;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;max-height:420px;overflow:auto;background:var(--p);color:var(--t);border:1px solid var(--l);box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.busl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 10px;padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--l);font-size:13px}
+.busl li b{grid-row:span 2}
+.busl li small{color:var(--t2);font-size:12px}
+.busl li.act{background:var(--sub)}
+.busl li.sel b{color:var(--link)}
+.busl li.nada{display:block;cursor:default;color:var(--t2)}

@@ -63,5 +63,6 @@ export function catalogo(g) {
   return o;
 }
 export const flujos = (k, o) => S.inst[k]?.fl || o.fl || flujoDe(o);
+export const simbolo = (g, k, o, m) => simb(g, k, o, m);
 const simb = (g, k, o, m) => m == 'P' ? o.ars || (g == 'on' ? k + 'O' : k) : k + m;
 export const cotiza = (g, k, o, m) => m != 'P' ? precio(simb(g, k, o, m)) : precio(simb(g, k, o, 'P')) / tcRef();
