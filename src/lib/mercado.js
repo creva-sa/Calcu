@@ -13,13 +13,14 @@ export const FUENTES = [
   ['dolar', 'DolarApi', 'https://dolarapi.com/v1/dolares', 'Oficial, MEP, CCL y mayorista'],
   ['argd', 'ArgentinaDatos · letras', 'https://api.argentinadatos.com/v1/finanzas/letras', 'Letras vigentes y precio de respaldo'],
   ['fer', 'ArgentinaDatos · feriados', 'https://api.argentinadatos.com/v1/feriados/', 'Feriados para la liquidación a 24 h'],
+  ['onb', 'BYMA · fichas de ON', './datos/on-byma.json', 'Condiciones de emisión de ON (ficha técnica de BYMA)'],
   ['rend', 'rendimientos.co', 'https://rendimientos.co/api/config', 'Flujos de bonos y ON que no están en el catálogo']];
 export const CASAS = { bolsa: 'MEP', contadoconliqui: 'CCL', oficial: 'oficial minorista', mayorista: 'mayorista' };
 
 async function trae(u) { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(u, { signal: c.signal, cache: 'no-store' }); if (!r.ok) throw Error('respondió ' + r.status); return await r.json(); } finally { clearTimeout(t); } }
 /* Precios y dólar: cada minuto. Condiciones de emisión y feriados: cada 15 minutos */
 export const CADA = { precios: 60e3, catalogo: 15 * 60e3 };
-const CAT = ['argd', 'rend', 'fer'];
+const CAT = ['argd', 'rend', 'fer', 'onb'];
 let ultCat = 0;
 export async function actualiza() {
   if (R.andando || PUB) return; R.andando = true; avisa(); let bien = 0;
@@ -32,6 +33,7 @@ export async function actualiza() {
         const j = await trae(u);
         if (id == 'dolar') { D.dolx = {}; for (const x of j) { if (x.venta > 0) D.dol[x.casa] = x.venta; D.dolx[x.casa] = { n: x.nombre, c: x.compra, v: x.venta, f: x.fechaActualizacion }; } n = j.length; }
         else if (id == 'argd') { D.argd = j.letras || []; n = D.argd.length; }
+        else if (id == 'onb') { D.onb = { on: j.on || {}, otras: j.otras || {}, gen: j.gen }; n = Object.keys(D.onb.on).length; }
         else if (id == 'rend') { D.rend = { soberanos: j.soberanos || {}, ons: j.ons || {}, letras: j.lecaps?.letras || [] }; n = Object.keys(D.rend.soberanos).length + Object.keys(D.rend.ons).length; }
         else { if (!Array.isArray(j) || !j.length) throw Error('no trajo datos'); for (const x of j) D.q[x.symbol] = { c: +x.c, b: +x.px_bid, a: +x.px_ask, v: +x.v, p: +x.pct_change, g: id }; n = j.length; bien++; }
       }
@@ -52,7 +54,10 @@ const parejo = fl => { let r = 100; const t = fl.map(x => { const i = x[1] / r; 
 export function catalogo(g) {
   const base = g == 'on' ? ONS : BONOS, o = {}; for (const k in base) o[k] = { ...base[k], src: 'condiciones de emisión' };
   const r = g == 'on' ? D.rend?.ons : D.rend?.soberanos;
-  for (const k in r || {}) { const x = r[k], t = (g == 'on' && x.ticker_d912 ? x.ticker_d912.replace(/D$/, '') : k); if (o[t] || !Array.isArray(x.flujos)) continue; const fl = separar(x.flujos); if (fl && parejo(fl)) o[t] = { n: x.nombre || t, vto: x.vencimiento, fl, src: 'rendimientos.co', ars: x.flujos && g == 'on' ? t + 'O' : t }; }
+  /* ON: BYMA es la referencia. Un flujo de rendimientos.co se usa solo si su vencimiento coincide con el de la ficha de BYMA */
+  const by = g == 'on' ? D.onb?.on || {} : {};
+  for (const k in r || {}) { const x = r[k], t = (g == 'on' && x.ticker_d912 ? x.ticker_d912.replace(/D$/, '') : k); if (o[t] || !Array.isArray(x.flujos)) continue; if (by[t] && x.vencimiento && x.vencimiento.slice(0, 10) != by[t].vto) continue; const fl = separar(x.flujos); if (fl && parejo(fl)) o[t] = { n: x.nombre || t, vto: x.vencimiento, fl, src: 'rendimientos.co', ars: x.flujos && g == 'on' ? t + 'O' : t }; }
+  for (const t in by) if (!o[t]) { const x = by[t]; o[t] = { n: x.n, vto: x.vto, cupon: x.cupon, frec: x.frec || 1, desde: x.emi, base: 360, sup: x.sup, src: 'ficha técnica de BYMA' + (x.sup ? ' (BYMA no informa la frecuencia de pago: se supone semestral)' : ''), byma: 1 }; }
   for (const k in S.propios) if (S.propios[k].g == g) o[k] = { ...S.propios[k], src: 'cargado por vos' };
   const t = nd(hoy()); for (const k in o) if (nd(o[k].vto) <= t && !S.propios[k]) delete o[k];
   return o;

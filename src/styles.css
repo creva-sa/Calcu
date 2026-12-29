@@ -327,3 +327,4 @@ i.sw.q1,i.sw.q2,i.sw.q3,i.sw.q4,i.sw.q5{display:inline-block;width:12px;height:1
 /* Rangos de TIR en las curvas */
 .rgtir{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-6px 0 18px;padding:10px 14px;background:var(--f);border:1px solid var(--l);font-size:13px}
 .rgtir input{width:180px}
+.fby{text-align:left!important;font-size:12px;white-space:normal;min-width:260px;color:var(--t2)}.fby i{font-style:normal;color:var(--t3,var(--t2))}
