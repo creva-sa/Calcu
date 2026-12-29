@@ -58,11 +58,10 @@ export default function Instrumento({ g }) {
           <td className="in"><Num aria-label="Intereses" value={x.int} onValue={y => editaFlujo(x.i, 1, y)} /></td>
           <td className="in"><Num aria-label="Amortización" value={x.am || null} onValue={y => editaFlujo(x.i, 2, y)} /></td><td>{N(x.int + x.am)}</td></tr>)}
         <tr className="st"><th colSpan="4">TOTAL</th><td>{N(v.total)}</td></tr></tbody></table></div></section>
-      {on && <FiltroCal C={C} fc={fc} />}
-      <section className="hoja"><h2>{on ? 'TODAS LAS ON' : 'TODOS LOS BONOS'}</h2><div className="scroll alto"><table className="lista"><thead><tr>
+    </div>
+      <section className="hoja todas"><h2>{on ? 'TODAS LAS ON' : 'TODOS LOS BONOS'}</h2>{on && <FiltroCal C={C} fc={fc} />}<div className="scroll alto"><table className="lista"><thead><tr>
         {[['t', 'Ticker'], ['n', on ? 'Empresa' : 'Bono'], ['vto', 'Vencimiento'], ['precio', 'Precio USD'], ['directo', 'Directo'], ['tir', 'TIR'], ['dur', 'Dur.'], ['paridad', 'Paridad'], ...(on ? [['calo', 'Calif.']] : [])].map(x => <th key={x[0]}><button onClick={() => cambia(() => { (S.orden ??= {})[g] = [x[0], ok == x[0] ? -od : 1]; })}>{x[1]}</button></th>)}</tr></thead>
         <tbody>{R.map(r => <tr key={r.t} className={r.t == k ? 'act' : undefined}><th><button onClick={() => cambia(() => S[g] = r.t)}>{r.t + (on ? 'O' : '')}</button></th><td>{r.n}</td><td>{fch(r.vto)}</td><td>{N(r.precio)}</td><td>{FMT.pc(r.directo)}</td><td>{FMT.pc(r.tir)}</td><td>{N(r.dur)}</td><td>{isFinite(r.paridad) ? N(r.paridad * 100) + '%' : '–'}</td>{on && <td className="cal" title={r.cf ? 'Fuente: ' + r.cf : 'Sin calificación cargada'}>{r.cal || '–'}</td>}</tr>)}</tbody></table></div></section>
-    </div>
     <Curva titulo={on ? 'Curva de obligaciones negociables' : 'Curvas de bonos en dólares'} desc="TIR de cada instrumento según su duration, con la cotización elegida arriba. Tocá un punto para abrirlo. La tendencia no toma los de menos de 0,25 años."
       spec={{ ...curvaInst(g, R), clic: t => cambia(() => S[g] = t) }} />
     <div className="rgtir"><label htmlFor={'rg_' + g}>Rangos de TIR para los colores de la curva (cortes en %, separados por punto y coma)</label>
@@ -76,7 +75,7 @@ function FiltroCal({ C, fc }) {
   const E = new Map(); for (const q of Object.values(C)) { const e = emisorON(q); const x = E.get(e.clave) || E.set(e.clave, { ...e, n: 0 }).get(e.clave); x.n++; }
   const cuenta = Object.fromEntries(CATS.map(c => [c, [...E.values()].filter(e => categoria(e.nota) == c).reduce((a, e) => a + e.n, 0)]));
   const tog = c => cambia(() => { const l = new Set(S.fcal || []); l.has(c) ? l.delete(c) : l.add(c); S.fcal = [...l]; });
-  return <section className="hoja fcal"><h2>CALIFICACIÓN</h2>
+  return <div className="fcal"><strong className="fcalt">Filtrar por calificación</strong>
     <div className="fcalb" role="group" aria-label="Filtrar por calificación">{CATS.map(c => <label key={c} className={'chip' + (fc.includes(c) ? ' on' : '')}><input type="checkbox" checked={fc.includes(c)} onChange={() => tog(c)} />{c} <small>({cuenta[c]})</small></label>)}
       {fc.length > 0 && <button type="button" className="b2 mini" onClick={() => cambia(() => { S.fcal = []; })}>Ver todas</button>}</div>
     <p className="nota">Calificación del emisor en escala nacional (FIX "(arg)" o Moody's Local ".ar"). Sin ninguna categoría marcada se ven todas; el filtro se aplica a la tabla y a la curva. Una ON puede tener una nota distinta a la de su emisor: se corrige abajo.</p>
@@ -84,6 +83,6 @@ function FiltroCal({ C, fc }) {
       <tbody>{[...E.values()].sort((a, b) => (a.nota ? NOTAS.indexOf(a.nota) : 99) - (b.nota ? NOTAS.indexOf(b.nota) : 99) || a.nombre.localeCompare(b.nombre)).map(e => <tr key={e.clave}><th style={{ textAlign: 'left' }}>{e.nombre}</th><td>{e.n}</td>
         <td className="in"><select aria-label={'Calificación de ' + e.nombre} value={e.nota || ''} onChange={ev => cambia(() => { (S.calif ??= {})[e.clave] = ev.target.value; })}><option value="">Sin dato</option>{NOTAS.map(n => <option key={n}>{n}</option>)}</select></td>
         <td className="fby">{e.fuente || '—'}{S.calif?.[e.clave] !== undefined && <> · <button type="button" className="lnk" onClick={() => cambia(() => { delete S.calif[e.clave]; })}>volver al valor inicial</button></>}</td></tr>)}</tbody></table></div></details>
-  </section>;
+  </div>;
 }
 export { nd };

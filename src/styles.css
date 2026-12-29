@@ -337,7 +337,8 @@ i.sw.q1,i.sw.q2,i.sw.q3,i.sw.q4,i.sw.q5{display:inline-block;width:12px;height:1
 .calx table{margin:0}.calx select{width:100%}
 td.cal{text-align:center;font-weight:700}
 .lnk{background:none;border:0;padding:0;color:#2b6cb0;text-decoration:underline;cursor:pointer;font:inherit}
-.fcal{align-self:start}
+.fcal{border-bottom:1px solid var(--l);margin-bottom:0}.fcalt{display:block;padding:10px 14px 0;font-size:.85em;text-transform:uppercase;letter-spacing:.04em}.fcal .fcalb{padding-top:6px}
+.hoja.todas{margin-top:16px}.hoja.todas .lista td:nth-child(2){white-space:nowrap;text-align:left}.hoja.todas .lista th:nth-child(2){text-align:left}
 /* ===== Opciones ===== */
 .osubnav{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}.osubnav a{padding:6px 12px;border:1px solid var(--l);background:var(--f,#fff);text-decoration:none;color:inherit;font-size:14px}.osubnav a:hover{border-color:#3d7a2a}
 .ocalc{margin-bottom:34px;scroll-margin-top:90px}
