@@ -127,22 +127,22 @@ export function armarPDF(items, meta) {
   if (meta.completo) { doc.addPage(); doc.__marco[doc.getCurrentPageInfo().pageNumber] = 1; marco(); y = 34; } else y += 4;
   y = titulo('Flujo de fondos (USD)', y) + 1;
   tabla({
-    head: [['Fecha de pago', 'Instrumento', 'Ticker', 'Renta', 'Amortización', 'R + A']],
-    body: filas.map(r => [fch(ds(r.d)), r.it.nombre, r.it.et, N(r.int), N(r.am), N(r.int + r.am)]),
-    foot: [['Total', '', '', N(renta), N(amort), N(renta + amort)]],
-    columnStyles: { 0: { cellWidth: 27 }, 2: { fontStyle: 'bold', cellWidth: 17 }, ...der([3, 4, 5]), 5: { halign: 'right', fontStyle: 'bold' } },
-    didParseCell: d => { if (d.section != 'body' && d.column.index >= 3) d.cell.styles.halign = 'right'; }
+    head: [['Fecha de pago', 'Ticker', 'Renta', 'Amortización', 'R + A']],
+    body: filas.map(r => [fch(ds(r.d)), r.it.et, N(r.int), N(r.am), N(r.int + r.am)]),
+    foot: [['Total', '', N(renta), N(amort), N(renta + amort)]],
+    columnStyles: { 0: { cellWidth: 34 }, 1: { fontStyle: 'bold', cellWidth: 30 }, ...der([2, 3]), 4: { halign: 'right', fontStyle: 'bold' } },
+    didParseCell: d => { if (d.section != 'body' && d.column.index >= 2) d.cell.styles.halign = 'right'; }
   });
   y = doc.lastAutoTable.finalY + 9;
 
   /* Total por instrumento */
   y = libre(y, 16 + 7.4 * (items.length + 2)); y = titulo('Flujo de fondos total por instrumento (USD)', y) + 1;
   tabla({
-    head: [['Instrumento', 'Ticker', 'Inversión', 'Renta', 'Amortización', 'R + A', 'Ganancia']],
-    body: items.map(it => { const ri = it.v.fut.reduce((a, x) => a + x.int, 0), am = it.v.fut.reduce((a, x) => a + x.am, 0); return [it.nombre, it.et, N(it.v.capital), N(ri), N(am), N(ri + am), N(ri + am - it.v.capital)]; }),
-    foot: [['Total', '', N(inv), N(renta), N(amort), N(renta + amort), N(renta + amort - inv)]],
-    columnStyles: { 1: { fontStyle: 'bold', cellWidth: 17 }, ...der([2, 3, 4, 5, 6]) },
-    didParseCell: d => { if (d.section != 'body' && d.column.index >= 2) d.cell.styles.halign = 'right'; }
+    head: [['Ticker', 'Inversión', 'Renta', 'Amortización', 'R + A', 'Ganancia']],
+    body: items.map(it => { const ri = it.v.fut.reduce((a, x) => a + x.int, 0), am = it.v.fut.reduce((a, x) => a + x.am, 0); return [it.et, N(it.v.capital), N(ri), N(am), N(ri + am), N(ri + am - it.v.capital)]; }),
+    foot: [['Total', N(inv), N(renta), N(amort), N(renta + amort), N(renta + amort - inv)]],
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 30 }, ...der([1, 2, 3, 4, 5]) },
+    didParseCell: d => { if (d.section != 'body' && d.column.index >= 1) d.cell.styles.halign = 'right'; }
   });
   y = doc.lastAutoTable.finalY + 9;
 
