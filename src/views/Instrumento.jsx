@@ -39,7 +39,7 @@ export default function Instrumento({ g }) {
       <label>Plazo<select id="i_liq" value={gl.liq ?? 1} onChange={e => pb('liq', +e.target.value)}><option value="0">CI</option><option value="1">24 h</option></select></label>
       <label>Comisión<Num id="i_com" fmt="pc" value={v.comision} onValue={x => pb('com', x)} /></label>
     </div><Sello />
-    <div className="trio">
+    <div className="trio duo">
       <div className="pila"><section className="hoja"><h2>{on ? `ON ${o.n.toUpperCase()} (${k}O)` : k + (gl.m == 'C' ? 'C' : gl.m == 'P' ? '' : 'D')}</h2><table><tbody>
         <tr><th><label htmlFor="i_capital">CAPITAL INICIAL (USD)</label></th><td className="in"><Num id="i_capital" value={v.capital} onValue={x => pb('capital', x)} /></td></tr>
         <tr><th>VENCIMIENTO</th><td>{fch(o.vto)}</td></tr>
