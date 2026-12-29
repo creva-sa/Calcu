@@ -44,11 +44,15 @@ export function armarPDF(items, meta) {
   let y = 36;
   f('bold', 19); doc.text(meta.titulo || 'Propuesta de inversión', M, y); y += 6.5;
   f('normal', 9.5, GRIS2); doc.text(`${items.length} ${items.length == 1 ? 'instrumento' : 'instrumentos'} de renta fija · valores en dólares · precios de mercado al ${fecha}`, M, y); y += 7;
-  const datos = [['Cliente', meta.cliente || '—'], ['Asesor', meta.asesor || '—'], ['Fecha de valuación', fecha]];
-  doc.setFillColor(...GRIS); doc.roundedRect(M, y, ANCHO, 15, 2, 2, 'F');
-  const cw = [0.46, 0.30, 0.24].map(p => p * (ANCHO - 10)); let cx = M + 5;
-  datos.forEach(([a, b], i) => { f('normal', 7.5, VERDE2); doc.text(a.toUpperCase(), cx, y + 5.6); f('medium', 9.5); let t = String(b); while (doc.getTextWidth(t) > cw[i] - 3 && t.length > 4) t = t.slice(0, -2).trimEnd() + '…'; doc.text(t, cx, y + 10.8); cx += cw[i]; });
-  y += 22;
+  /* Recuadro de datos: solo si se cargó cliente o asesor, y solo con los campos completados */
+  const datos = [['Cliente', meta.cliente], ['Asesor', meta.asesor]].filter(([, b]) => String(b || '').trim());
+  if (datos.length) {
+    datos.push(['Fecha de valuación', fecha]);
+    const pesos = datos.length == 3 ? [0.46, 0.30, 0.24] : [0.6, 0.4], cw = pesos.map(p => p * (ANCHO - 10)); let cx = M + 5;
+    doc.setFillColor(...GRIS); doc.roundedRect(M, y, ANCHO, 15, 2, 2, 'F');
+    datos.forEach(([a, b], i) => { f('normal', 7.5, VERDE2); doc.text(a.toUpperCase(), cx, y + 5.6); f('medium', 9.5); let t = String(b).trim(); while (doc.getTextWidth(t) > cw[i] - 3 && t.length > 4) t = t.slice(0, -2).trimEnd() + '…'; doc.text(t, cx, y + 10.8); cx += cw[i]; });
+    y += 22;
+  } else y += 1;
 
   /* Indicadores principales */
   const kp = [['Monto a invertir', usd(inv)], ['Cobros totales', usd(renta + amort)], ['Ganancia estimada', usd(renta + amort - inv)], ['TIR de la cartera', pc(tir)], ['Duration', isFinite(dur) ? N(dur) + ' años' : '–']];
