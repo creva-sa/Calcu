@@ -34,7 +34,7 @@ export default function ResumenPDF({ g, k, v }) {
   return <section className="hoja rpdf" aria-labelledby="rpdf_t">
     <h2 id="rpdf_t">RESUMEN PARA EL CLIENTE (PDF)</h2>
     <div className="rpdf-c">
-      <p className="nota">Elegí las ON y los bonos con sus nominales; el PDF incluye los instrumentos, los cobros por año, el flujo de fondos por fecha y el total por instrumento, con el logo de Creva. Los montos van en dólares.</p>
+      <p className="nota">Elegí las ON y los bonos con sus nominales; el PDF incluye el flujo de fondos por fecha y el total por instrumento, con el logo de Creva. Los montos van en dólares.</p>
       <div className="rpdf-b">
         <button type="button" className="b1" onClick={agrega}>{yaEsta ? `Actualizar ${etiqueta(g, k)} a ${N(v.nominales, 0)} nominales` : `Agregar ${etiqueta(g, k)} (${N(v.nominales, 0)} nominales)`}</button>
         <label>Cliente<input type="text" value={R.cliente || ''} onChange={e => pon('cliente', e.target.value)} placeholder="Nombre o razón social" /></label>

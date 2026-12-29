@@ -54,6 +54,7 @@ export function armarPDF(items, meta) {
     y += 22;
   } else y += 1;
 
+  if (meta.completo) {
   /* Indicadores principales */
   const kp = [['Monto a invertir', usd(inv)], ['Cobros totales', usd(renta + amort)], ['Ganancia estimada', usd(renta + amort - inv)], ['TIR de la cartera', pc(tir)], ['Duration', isFinite(dur) ? N(dur) + ' años' : '–']];
   const kw = (ANCHO - 4 * 3.5) / 5;
@@ -64,6 +65,7 @@ export function armarPDF(items, meta) {
   });
   y += 26;
 
+  }
   /* Estilo común de tablas */
   const tabla = (o) => autoTable(doc, {
     theme: 'plain', margin: { left: M, right: M, top: 32, bottom: 20 }, startY: y,
@@ -76,6 +78,7 @@ export function armarPDF(items, meta) {
   });
   const der = n => Object.fromEntries(n.map(i => [i, { halign: 'right' }]));
 
+  if (meta.completo) {
   /* Instrumentos elegidos */
   y = titulo('Instrumentos seleccionados', y) + 1;
   tabla({
@@ -121,8 +124,10 @@ export function armarPDF(items, meta) {
   y = Math.max(y, AL - 22 - alto); y = libre(y, alto); doc.setFillColor(...GRIS); doc.roundedRect(M, y, ANCHO, alto, 2, 2, 'F'); f('bold', 8); doc.text('Aclaraciones', M + 5, y + 5.5); let yy = y + 10;
   f('normal', 7.2, GRIS2); for (const l of lin) { doc.text(l, M + 5, yy); yy += l.length * 3.4 + 1.2; }
 
-  /* El flujo de fondos empieza siempre en una hoja nueva */
-  doc.addPage(); doc.__marco[doc.getCurrentPageInfo().pageNumber] = 1; marco(); y = 34; y = titulo('Flujo de fondos (USD)', y) + 1;
+  }
+  /* Por pedido de Creva el PDF muestra solo el flujo de fondos y el total por instrumento; con meta.completo vuelven los indicadores, el gráfico y las aclaraciones, y el flujo pasa a la segunda hoja */
+  if (meta.completo) { doc.addPage(); doc.__marco[doc.getCurrentPageInfo().pageNumber] = 1; marco(); y = 34; } else y += 4;
+  y = titulo('Flujo de fondos (USD)', y) + 1;
   tabla({
     head: [['Fecha de pago', 'Instrumento', 'Ticker', 'Renta', 'Amortización', 'R + A']],
     body: filas.map(r => [fch(ds(r.d)), r.it.nombre, r.it.et, N(r.int), N(r.am), N(r.int + r.am)]),
@@ -133,7 +138,7 @@ export function armarPDF(items, meta) {
   y = doc.lastAutoTable.finalY + 9;
 
   /* Total por instrumento */
-  y = libre(y); y = titulo('Flujo de fondos total por instrumento (USD)', y) + 1;
+  y = libre(y, 16 + 7.4 * (items.length + 2)); y = titulo('Flujo de fondos total por instrumento (USD)', y) + 1;
   tabla({
     head: [['Instrumento', 'Ticker', 'Inversión', 'Renta', 'Amortización', 'R + A', 'Ganancia']],
     body: items.map(it => { const ri = it.v.fut.reduce((a, x) => a + x.int, 0), am = it.v.fut.reduce((a, x) => a + x.am, 0); return [it.nombre, it.et, N(it.v.capital), N(ri), N(am), N(ri + am), N(ri + am - it.v.capital)]; }),
