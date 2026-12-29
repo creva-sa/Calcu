@@ -328,3 +328,13 @@ i.sw.q1,i.sw.q2,i.sw.q3,i.sw.q4,i.sw.q5{display:inline-block;width:12px;height:1
 .rgtir{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-6px 0 18px;padding:10px 14px;background:var(--f);border:1px solid var(--l);font-size:13px}
 .rgtir input{width:180px}
 .fby{text-align:left!important;font-size:12px;white-space:normal;min-width:260px;color:var(--t2)}.fby i{font-style:normal;color:var(--t3,var(--t2))}
+/* Filtro de calificación de ON */
+.fcalb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px 14px 2px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border:1px solid var(--l);border-radius:999px;font-size:13px;cursor:pointer;background:var(--f,#fff);user-select:none}
+.chip input{margin:0}.chip small{color:var(--t2)}.chip.on{border-color:#3d7a2a;background:#eef5e6;font-weight:700}
+.b2.mini{padding:3px 10px;font-size:12px}
+.fcal .nota{margin:6px 14px 8px}.calx{margin:0 14px 12px;border:1px solid var(--l)}.calx summary{cursor:pointer;padding:8px 12px;font-weight:700}
+.calx table{margin:0}.calx select{width:100%}
+td.cal{text-align:center;font-weight:700}
+.lnk{background:none;border:0;padding:0;color:#2b6cb0;text-decoration:underline;cursor:pointer;font:inherit}
+.fcal{align-self:start}
