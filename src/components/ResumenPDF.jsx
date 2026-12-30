@@ -39,31 +39,44 @@ export default function ResumenPDF({ g, k, v }) {
       setEstado('Imagen copiada: pegala con Ctrl+V (o Cmd+V).');
     } catch (e) { setEstado('No se pudo copiar la imagen (' + e.message + '). Probá con "Descargar imagen".'); }
   };
+  const vacio = !lista.length, total = lista.reduce((a, x) => a + (x.d?.v.capital || 0), 0);
+  const campo = (c, et, ph) => <div className="rp-campo">
+    <label htmlFor={'rp_' + c}>{et} <small>(opcional)</small></label>
+    <div className="rp-in"><input id={'rp_' + c} type="text" value={R[c] || ''} onChange={e => pon(c, e.target.value)} placeholder={ph} />
+      <button type="button" className="tacho" disabled={!R[c]} title={'Borrar ' + et.toLowerCase()} aria-label={'Borrar ' + et.toLowerCase()} onClick={() => pon(c, '')}><Tacho /></button></div>
+  </div>;
   return <section className="hoja rpdf" aria-labelledby="rpdf_t">
-    <h2 id="rpdf_t">RESUMEN PARA EL CLIENTE (PDF)</h2>
-    <div className="rpdf-c">
-      <p className="nota">Elegí las ON y los bonos con sus nominales; el PDF incluye el flujo de fondos por fecha y el total por instrumento, con el logo de Creva. Los montos van en dólares.</p>
-      <div className="rpdf-b">
-        <button type="button" className="b1" onClick={agrega}>{yaEsta ? `Actualizar ${etiqueta(g, k)} a ${N(v.nominales, 0)} nominales` : `Agregar ${etiqueta(g, k)} (${N(v.nominales, 0)} nominales)`}</button>
-        <label>Cliente <small>(opcional)</small><input type="text" value={R.cliente || ''} onChange={e => pon('cliente', e.target.value)} placeholder="Nombre o razón social (no es obligatorio)" /></label>
-        <label>Asesor <small>(opcional)</small><input type="text" value={R.asesor || ''} onChange={e => pon('asesor', e.target.value)} placeholder="Nombre del asesor (no es obligatorio)" /></label>
+    <h2 id="rpdf_t">RESUMEN PARA EL CLIENTE (PDF E IMAGEN)</h2>
+    <div className="rp-pasos">
+      <div className="rp-paso"><h3><span>1</span>Instrumentos</h3>
+        <p className="nota">Elegí arriba la ON o el bono y sus nominales, y agregalo. Podés combinar ON y bonos.</p>
+        <button type="button" className="b1 rp-agrega" onClick={agrega}>{yaEsta ? `Actualizar ${etiqueta(g, k)} a ${N(v.nominales, 0)} nominales` : `+ Agregar ${etiqueta(g, k)} · ${N(v.nominales, 0)} nominales`}</button>
+        {vacio ? <p className="rp-vacio">Todavía no agregaste instrumentos.</p> : <div className="scroll"><table className="lista">
+          <thead><tr><th>Ticker</th><th>Nominales</th><th>Precio</th><th>Monto USD</th><th>TIR</th><th><span className="sr">Borrar</span></th></tr></thead>
+          <tbody>{lista.map(({ it, d }, i) => <tr key={it.g + it.k}>
+            <th>{etiqueta(it.g, it.k)}{!d && <small> (ya no está en el catálogo)</small>}</th>
+            <td className="in"><Num fmt="n" aria-label={'Nominales de ' + etiqueta(it.g, it.k)} value={it.vn} onValue={x => cambia(() => { if (x > 0) R.items[i].vn = Math.round(x); })} /></td>
+            <td>{d ? N(d.v.precio, 2) : '–'}</td><td>{d ? N(d.v.capital) : '–'}</td><td>{d ? FMT.pc(d.v.tir) : '–'}</td>
+            <td className="c"><button type="button" className="tacho" title={'Quitar ' + etiqueta(it.g, it.k)} aria-label={'Quitar ' + etiqueta(it.g, it.k)} onClick={() => cambia(() => R.items.splice(i, 1))}><Tacho /></button></td></tr>)}</tbody>
+          <tfoot><tr className="st"><th colSpan="3">TOTAL</th><td>{N(total)}</td><td colSpan="2" className="c"><button type="button" className="lnk" onClick={() => cambia(() => { R.items = []; })}>Quitar todos</button></td></tr></tfoot>
+        </table></div>}
       </div>
-      {lista.length ? <div className="scroll"><table className="lista">
-        <thead><tr><th>Ticker</th><th>Instrumento</th><th>Nominales</th><th>Precio</th><th>Monto USD</th><th>TIR</th><th /></tr></thead>
-        <tbody>{lista.map(({ it, d }, i) => <tr key={it.g + it.k}>
-          <th>{etiqueta(it.g, it.k)}</th><td>{d ? d.nombre : 'Ya no está en el catálogo'}</td>
-          <td className="in"><Num fmt="n" aria-label={'Nominales de ' + etiqueta(it.g, it.k)} value={it.vn} onValue={x => cambia(() => { if (x > 0) R.items[i].vn = Math.round(x); })} /></td>
-          <td>{d ? N(d.v.precio, 2) : '–'}</td><td>{d ? N(d.v.capital) : '–'}</td><td>{d ? FMT.pc(d.v.tir) : '–'}</td>
-          <td><button type="button" className="lnk" aria-label={'Quitar ' + etiqueta(it.g, it.k)} onClick={() => cambia(() => R.items.splice(i, 1))}>Quitar</button></td></tr>)}</tbody>
-        <tfoot><tr className="st"><th colSpan="4">TOTAL</th><td>{N(lista.reduce((a, x) => a + (x.d?.v.capital || 0), 0))}</td><td colSpan="2" /></tr></tfoot>
-      </table></div> : <p className="nota">Todavía no agregaste instrumentos.</p>}
-      <div className="rpdf-b">
-        <button type="button" className="b1" disabled={!lista.length} onClick={descarga}>Descargar PDF</button>
-        <button type="button" className="b2" disabled={!lista.length} onClick={imagen}>Descargar imagen</button>
-        <button type="button" className="b2" disabled={!lista.length} onClick={copia}>Copiar imagen</button>
-        {lista.length ? <button type="button" className="b2" onClick={() => cambia(() => { R.items = []; })}>Vaciar la lista</button> : null}
-        {estado && <span role="status">{estado}</span>}
+      <div className="rp-paso"><h3><span>2</span>Datos del cliente</h3>
+        <p className="nota">No son obligatorios. Si los dejás vacíos, el resumen sale sin ese recuadro.</p>
+        {campo('cliente', 'Cliente', 'Nombre o razón social')}
+        {campo('asesor', 'Asesor', 'Nombre del asesor')}
+      </div>
+      <div className="rp-paso"><h3><span>3</span>Descargar</h3>
+        <p className="nota">{vacio ? 'Agregá al menos un instrumento para descargar.' : `${lista.length} ${lista.length == 1 ? 'instrumento' : 'instrumentos'} · USD ${N(total)}. El resumen trae el flujo de fondos por fecha y el total por instrumento.`}</p>
+        <div className="rp-bot">
+          <button type="button" className="b1" disabled={vacio} onClick={descarga}>Descargar PDF</button>
+          <button type="button" className="b2" disabled={vacio} onClick={imagen}>Descargar imagen</button>
+          <button type="button" className="b2" disabled={vacio} onClick={copia}>Copiar imagen</button>
+        </div>
+        {estado && <p className="rp-estado" role="status">{estado}</p>}
       </div>
     </div>
   </section>;
 }
+/* Ícono de tacho de basura */
+const Tacho = () => <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" /></svg>;
